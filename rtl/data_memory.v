@@ -15,30 +15,26 @@
 // zeroed (works in every simulator, and on FPGA targets whose block
 // RAM honours an initial value), or (b) have control_unit sequence 256
 // writes of 0x00 through the ordinary we/addr/wdata ports before
-// fetching the first real instruction. This stub does neither yet --
-// choose one and implement it.
-
 module data_memory (
-    input  wire       clk,
-    input  wire [7:0] addr,
-    input  wire       we,
-    input  wire [7:0] wdata,
-    output wire [7:0] rdata     // combinational read
+    input wire clk,
+    input wire reset,
+    input wire [7:0] address,
+    output wire [7:0] read_data,
+    input wire write_enable,
+    input wire [7:0] write_data
 );
+    reg [7:0] memory [0:255];
+    integer i;
 
-    reg [7:0] mem [0:255];
+    assign read_data = memory[address];
 
     always @(posedge clk) begin
-        // TODO: if (we) mem[addr] <= wdata;
+        if (reset) begin
+            for (i = 0; i < 256; i = i + 1)
+                memory[i] <= 8'h00;
+        end else if (write_enable) begin
+            memory[address] <= write_data;
+        end
     end
-
-    // TODO: assign rdata = mem[addr];
-    assign rdata = 8'h00;
-
-    // verilator lint_off UNUSEDSIGNAL
-    wire [7:0] unused_addr  = addr;
-    wire [7:0] unused_wdata = wdata;
-    wire       unused_we    = we;
-    // verilator lint_on UNUSEDSIGNAL
-
 endmodule
+
