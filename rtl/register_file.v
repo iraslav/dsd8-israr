@@ -11,45 +11,29 @@
 //     the next cycle onward (do not add write-through forwarding you
 //     were not asked for -- it will not match the reference)
 //
-// The body below is an unimplemented placeholder: registers always
-// reset to zero (so that much is already correct) but writes and reads
-// are not wired up yet. Replace the TODOs.
-
 module register_file (
-    input  wire       clk,
-    input  wire       rst_n,
-    input  wire [2:0] ra1,     // read address 1
-    input  wire [2:0] ra2,     // read address 2
-    output wire [7:0] rd1,     // combinational read data 1
-    output wire [7:0] rd2,     // combinational read data 2
-    input  wire       we,      // write enable
-    input  wire [2:0] wa,      // write address
-    input  wire [7:0] wd       // write data
+    input wire clk,
+    input wire reset,
+    input wire [2:0] read_address_a,
+    input wire [2:0] read_address_b,
+    output wire [7:0] read_data_a,
+    output wire [7:0] read_data_b,
+    input wire write_enable,
+    input wire [2:0] write_address,
+    input wire [7:0] write_data
 );
-
-    reg [7:0] regs [0:7];
+    reg [7:0] registers [0:7];
     integer i;
 
+    assign read_data_a = registers[read_address_a];
+    assign read_data_b = registers[read_address_b];
+
     always @(posedge clk) begin
-        if (!rst_n) begin
-            for (i = 0; i < 8; i = i + 1) begin
-                regs[i] <= 8'h00;
-            end
-        end else begin
-            // TODO: if (we) regs[wa] <= wd;
+        if (reset) begin
+            for (i = 0; i < 8; i = i + 1)
+                registers[i] <= 8'h00;
+        end else if (write_enable) begin
+            registers[write_address] <= write_data;
         end
     end
-
-    // TODO: assign rd1 = regs[ra1]; assign rd2 = regs[ra2];
-    assign rd1 = 8'h00;
-    assign rd2 = 8'h00;
-
-    // verilator lint_off UNUSEDSIGNAL
-    wire [2:0] unused_ra1 = ra1;
-    wire [2:0] unused_ra2 = ra2;
-    wire [2:0] unused_wa  = wa;
-    wire [7:0] unused_wd  = wd;
-    wire       unused_we  = we;
-    // verilator lint_on UNUSEDSIGNAL
-
 endmodule
