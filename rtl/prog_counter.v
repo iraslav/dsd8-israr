@@ -15,6 +15,30 @@
 // not do the above yet. Replace the always block -- do not just delete
 // this comment and leave the placeholder in place.
 
+// prog_counter.v -- the 9-bit PC and its next-address selection
+// Spec: Section 5.3, R6-R7. Port list FROZEN.
+//
+//   reset (synchronous, active-low) : pc <= 0x000
+//   pc_en = 1, pc_load = 1          : pc <= branch_addr   (JMP / taken Bcc)
+//   pc_en = 1, pc_load = 0          : pc <= pc + 1        (wraps at 9 bits)
+//   pc_en = 0                       : pc holds            (stall, HLT)
+//
+// pc_load is ignored while pc_en is low: the control unit only asserts
+// pc_en on the single "commit" cycle of each instruction, so the PC can
+// never move twice for one instruction.
+
+// prog_counter.v -- the 9-bit PC and its next-address selection
+// Spec: Section 5.3, R6-R7. Port list FROZEN.
+//
+//   reset (synchronous, active-low) : pc <= 0x000
+//   pc_en = 1, pc_load = 1          : pc <= branch_addr   (JMP / taken Bcc)
+//   pc_en = 1, pc_load = 0          : pc <= pc + 1        (wraps at 9 bits)
+//   pc_en = 0                       : pc holds            (stall, HLT)
+//
+// pc_load is ignored while pc_en is low: the control unit only asserts
+// pc_en on the single "commit" cycle of each instruction, so the PC can
+// never move twice for one instruction.
+
 module prog_counter (
     input  wire       clk,
     input  wire       rst_n,
@@ -25,11 +49,10 @@ module prog_counter (
 );
 
     always @(posedge clk) begin
-        if (!rst_n) begin
+        if (!rst_n)
             pc <= 9'h000;
-        end else begin
-            pc <= pc;   // TODO: implement pc_en / pc_load / increment per Section 2.5
-        end
+        else if (pc_en)
+            pc <= pc_load ? branch_addr : (pc + 9'd1);   // 9-bit add wraps by itself
     end
 
 endmodule
