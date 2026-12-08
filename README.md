@@ -120,7 +120,7 @@ NEXT / HALTED — The PC moves to the next instruction, jumps or branches, or th
 Interactive controls in README.html: Previous · Next · Reset.
 How to read the simulation: FETCH obtains the instruction, DECODE identifies the operation and operands, EXECUTE performs the ALU or control decision, MEM/IO accesses data memory or a peripheral when required, and WRITEBACK commits the result. The retirement trace is written only after the architectural state has been updated.
 
-## 4. ISA Cheat Sheet
+## 4. ISA Cheat sheet
 Bit 15 is on the left. d = destination register, a = rs1, b = rs2, s = source register, i = 8-bit immediate, t = 9-bit address, c = condition, p = port.
 Op
 Instruction
