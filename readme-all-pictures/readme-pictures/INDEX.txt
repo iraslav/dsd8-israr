@@ -1,0 +1,20 @@
+01-israr-ali.png — Israr Ali
+02-amir-qurban.png — Amir Qurban
+03-usama-bin-adam.png — Usama bin Adam
+04-i-o-handshake.png — I/O handshake
+05-cpu-waveform.png — CPU waveform
+06-baseline-tb-dsd8-epwave-waveform.png — Baseline tb_dsd8 EPWave waveform
+07-uart-frame.png — UART frame
+08-baud-mismatch.png — Baud mismatch
+09-tb-dsd8-epwave-waveform.png — tb_dsd8 EPWave waveform
+10-tb-cpu-features-epwave-waveform.png — tb_cpu_features EPWave waveform
+11-tb-uart-epwave-waveform.png — tb_uart EPWave waveform
+12-tb-uart-cpu-epwave-waveform.png — tb_uart_cpu EPWave waveform
+External image not embedded — Visual Studio Code official logo: https://brandlogos.sgp1.digitaloceanspaces.com/svg/logos/visual-studio-code.svg
+14-eda-playground-official-logo.png — EDA Playground official logo
+External image not embedded — Icarus Verilog logo: https://upload.wikimedia.org/wikipedia/en/c/cb/Icarus_Verilog_logo2.png
+16-verification-summary.png — Verification summary
+17-integrated-cpu-and-uart-page.png — Integrated CPU and UART page
+18-whole-project-architecture.svg — inline diagram
+19-uart-architecture.svg — inline diagram
+20-commercial-16550-architecture.svg — inline diagram
