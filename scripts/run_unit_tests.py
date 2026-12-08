@@ -44,6 +44,9 @@ def main():
             sys.exit(3)
 
     rtl_sources = [str(p) for p in sorted(RTL.glob("*.v"))]
+    sim_dir = REPO_ROOT / "sim"
+    if sim_dir.is_dir():
+        rtl_sources += [str(p) for p in sorted(sim_dir.glob("*.v"))]
 
     n_pass = 0
     results = []
@@ -84,3 +87,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
