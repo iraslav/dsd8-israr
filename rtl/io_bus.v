@@ -16,6 +16,7 @@
 // of an unmapped port return 0x00, writes to one are discarded, and no
 // port may ever hold io_ready low indefinitely.
 
+
 module io_bus (
     input  wire        clk,
     input  wire        rst_n,
