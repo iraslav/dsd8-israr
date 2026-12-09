@@ -1,9 +1,9 @@
-// instr_memory.v -- 512 x 16-bit instruction ROM, loaded from a hex file
-// Spec: Section 5.4. Port list matches the conformance harness (tb_dsd8.v).
+// instr_memory.v -- 512 x 16 read-only memory, loaded by $readmemh
+// Spec: Section 5.4, R4. Port list FROZEN.
 //
-// IMAGE is overridden per run by scripts/run_conformance.py via
-// -Ptb_dsd8.imem.IMAGE="...". The file is a $readmemh hex image, one
-// 16-bit word per line (see tools/assembler.py).
+// Design decision: the array is zero-filled before $readmemh, so words
+// beyond the end of the program read as 0x0000 (NOP) exactly like the
+// golden simulator (tools/dsd8sim.py), instead of X.
 
 module instr_memory #(
     parameter IMAGE = "program.hex"
@@ -12,20 +12,20 @@ module instr_memory #(
     input  wire [8:0]  addr,
     output wire [15:0] data
 );
+
     reg [15:0] mem [0:511];
-    integer i;
+    integer k;
 
     initial begin
-        for (i = 0; i < 512; i = i + 1)
-            mem[i] = 16'h0000;
-        if (IMAGE != "")
-            $readmemh(IMAGE, mem);
+        for (k = 0; k < 512; k = k + 1) mem[k] = 16'h0000;
+        $readmemh(IMAGE, mem);
     end
 
+    // R4: read-only, combinational read.
     assign data = mem[addr];
 
-    // clk is unused (combinational read) but kept for harness compatibility.
-    // verilator lint_off UNUSED
-    wire _unused_clk = clk;
-    // verilator lint_on UNUSED
+    // verilator lint_off UNUSEDSIGNAL
+    wire unused_clk = clk;
+    // verilator lint_on UNUSEDSIGNAL
+
 endmodule
