@@ -125,7 +125,7 @@ module dsd8_top #(
             endcase
         end
     endfunction
-
+    
     assign seg = hex_to_seg(seg_value[3:0]);
     assign an  = seg_enable[3:0];
 
