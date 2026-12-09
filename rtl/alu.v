@@ -1,5 +1,5 @@
 // alu.v -- arithmetic, logic, shifts, and the four flag outputs
-// Owner: member B -- this is YOUR module; you are individually examined
+// Owner: member B -- this is YOUR module; you are individually exmained 
 module alu (
     input wire [3:0] opcode,
     input wire [7:0] operand_a,
