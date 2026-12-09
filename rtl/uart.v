@@ -186,4 +186,5 @@ module uart #(
             CLKS_PER_BIT < 4)
             $error("UART requires CLOCK_HZ/BAUD_RATE of at least four clocks");
     end
+
 endmodule
