@@ -238,13 +238,7 @@ In a baseline simulation, a program is loaded into instruction memory, the CPU f
 A register changes at writeback, not when its instruction is fetched. The `rf_we` pulse, PC advance, and new register value therefore belong to the same completed instruction.
 <div align="center">
 
-**Figure 3: Baseline CPU Multiply-Loop Timing**
 
-<img src="./readme-all-pictures/readme-pictures/05-cpu-waveform.png" alt="Baseline CPU multiply-loop timing waveform" width="900">
-
-<em>The PC advances from <code>000</code> to <code>008</code>; LDI instructions initialise R1=0D, R2=07, and R3=00; CMP and Bcc control the loop; ADD changes the accumulator to 0D; and SUB reduces the loop value to 06. Register values change only when <code>rf_we</code> pulses at writeback.</em>
-
-</div>
 ### 5.3 Baseline Smoke Program and EPWave Proof
 The smaller baseline smoke program is used because every instruction and every result can be checked directly:
 
