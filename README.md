@@ -134,6 +134,202 @@ Simulation follows the same path as the hardware. The assembler creates program.
 | **NEXT / HALTED** | The PC advances or branches, or the CPU enters HALTED after HLT |
 The retirement trace is written only after the architectural state has been updated. Therefore, a trace line is a receipt for a completed instruction, not merely evidence that the instruction was fetched.
 
+
+### 3.4 Module-by-Module Reader's Guide
+The design is divided into twelve RTL files. Each file has one main responsibility. This separation is deliberate: when a waveform is wrong, the team can ask which module owns the incorrect signal instead of searching through one large Verilog file.
+
+The modules can be remembered in five groups:
+
+```text
+Address  -> prog_counter, instr_memory
+Understand -> instr_decoder, control_unit
+Work     -> register_file, alu, flags_reg, data_memory
+Outside  -> io_bus, uart
+Join     -> dsd8_cpu, dsd8_top
+```
+
+#### `prog_counter.v` — remembers where the program is
+**Purpose:** The program counter, or PC, stores the 9-bit address of the instruction being fetched. It is the processor's bookmark in the instruction book.
+
+**Main inputs:** `clk`, `reset`, `increment`, `load`, and `load_value`.
+**Main output:** `value`, the current 9-bit PC.
+
+**Clock and reset behaviour:** On a rising clock edge, reset has first priority and sets the PC to zero. If `load` is active, the PC jumps to `load_value`. Otherwise, if `increment` is active, it moves to the next instruction. If neither control is active, it holds its value, which is how the CPU can wait without losing its place.
+
+**Connection:** Its output addresses `instr_memory`. The CPU decides when to increment or load it after jumps, branches, and completed instructions.
+
+**One-line explanation:** `prog_counter` is a 9-bit register that either resets to zero, increments to the next instruction, or loads a jump/branch target.
+
+#### `instr_memory.v` — the instruction book
+**Purpose:** This module stores the program as 512 words of 16 bits. The Harvard architecture keeps these instructions separate from the 256-byte data memory.
+
+**Main input:** `address`, normally supplied by the program counter.
+**Main output:** `instruction`, the selected 16-bit instruction word.
+
+**Clock and reset behaviour:** Reading is combinational: when the address changes, the selected instruction appears at the output. The memory contents are prepared in an `initial` block. All locations first become `0000` (`NOP`), and then `$readmemh` loads the selected hex program when an initialization file is provided.
+
+**Connection:** The PC supplies the address and `instr_decoder` receives the instruction word.
+
+**One-line explanation:** `instr_memory` is a 512×16-bit program store that returns the instruction selected by the PC.
+
+#### `instr_decoder.v` — splits one instruction into named fields
+**Purpose:** A 16-bit instruction is only a number until its fields are separated. The decoder gives names to the opcode and operand fields so the rest of the CPU does not repeatedly slice the same bits.
+
+**Main input:** `instruction[15:0]`.
+**Main outputs:** `opcode`, `rd`, `rs1`, `rs2`, `immediate`, `address`, `condition`, `direction`, and `port`.
+
+The fields overlap because different instruction formats reuse the same bit positions. For example, bits `[7:0]` are an immediate value for `LDI`, but a port number for `IN` and `OUT`. The opcode tells the CPU which interpretation is correct.
+
+**Clock and reset behaviour:** None. The decoder is combinational wiring; its outputs change whenever the instruction changes.
+
+**Connection:** The opcode goes to `control_unit`; register fields go to `register_file`; immediate, address, condition, direction, and port fields are used by `dsd8_cpu`.
+
+**One-line explanation:** `instr_decoder` translates a raw 16-bit word into the named fields required by the control and datapath.
+
+#### `control_unit.v` — decides what kind of instruction this is
+**Purpose:** The control unit examines only the opcode and produces permission signals. It does not calculate data and it does not store state.
+
+**Main input:** `opcode`.
+**Main outputs:** `writes_register`, `writes_flags`, `writes_memory`, `is_io`, `is_jump`, `is_branch`, and `is_halt`.
+
+Examples make the rule clear:
+
+- `LDI`, `LD`, and ALU instructions may write a register.
+- ALU instructions and `CMP` may write flags.
+- `CMP` writes flags only; it must not write a register.
+- `ST` writes data memory.
+- `IN` and `OUT` activate the I/O path.
+- `HLT` requests the halted state.
+**Clock and reset behaviour:** None. It is combinational opcode decoding with safe default values, so unused control outputs remain zero.
+
+**Connection:** `dsd8_cpu` combines these permissions with its execution state and handshake signals before committing a result.
+
+**One-line explanation:** `control_unit` converts an opcode into control permissions that tell the CPU what the instruction is allowed to change.
+
+#### `register_file.v` — eight small working notebooks
+**Purpose:** The register file stores R0–R7. Registers hold the values currently being used by instructions, such as an immediate byte, a loaded memory value, an ALU result, or a byte received from the UART.
+
+**Main inputs:** Two read addresses, a write address, write data, `write_enable`, `clk`, and `reset`.
+**Main outputs:** `read_data_a` and `read_data_b`.
+
+**Clock and reset behaviour:** Both reads are combinational, so two operands can be supplied in the same cycle. Writing is synchronous: the selected register changes only on a rising clock edge when `write_enable` is active. Reset clears all eight registers to zero.
+
+This timing matters in a waveform. Before the write edge, a read of the destination register still shows the old value. After the edge, it shows the new value.
+
+**Connection:** Read data feeds the ALU, data-memory address/data paths, and I/O output. Write data is selected by `dsd8_cpu` from the immediate, ALU, memory, or I/O result.
+
+**One-line explanation:** `register_file` provides two combinational reads and one clocked write for the eight general-purpose registers.
+
+#### `alu.v` — the calculator
+**Purpose:** The arithmetic logic unit performs ADD, SUB, AND, OR, XOR, SHL, SHR, and CMP. It also produces the condition information from which Z, N, C, and V are formed.
+
+**Main inputs:** `opcode`, `operand_a`, and `operand_b`.
+**Main outputs:** `result`, `zero`, `negative`, `carry`, and `overflow`.
+
+**Clock and reset behaviour:** None. The ALU is combinational. When its opcode or operands change, the result and flag outputs settle to the new values without waiting for a clock edge. The separate `flags_reg` decides when those flag values become permanent architectural state.
+
+Important details are:
+
+- ADD uses a 9-bit intermediate result so carry-out is visible.
+- SUB and CMP set carry to 1 when no unsigned borrow occurs.
+- Logic operations clear carry and overflow.
+- SHL moves the old bit 7 into carry.
+- SHR is logical, so zero enters bit 7 and the old bit 0 enters carry.
+**Connection:** Operands normally come from the register file. The result can return to the register file, while flag outputs go to `flags_reg`.
+
+**One-line explanation:** `alu` is the combinational calculator for arithmetic, logic, shifts, comparison, and flag generation.
+
+#### `flags_reg.v` — remembers the condition of the last result
+**Purpose:** Flags allow a later branch instruction to make a decision based on an earlier arithmetic or compare instruction.
+
+**Main inputs:** `clk`, `reset`, `write_enable`, and `flags_in`.
+**Main output:** Stored `flags`, representing Z, N, C, and V.
+
+**Clock and reset behaviour:** Reset clears all flags. On a rising edge with `write_enable`, the new flag values are stored. When `write_enable` is low, the old flags remain unchanged, even if the ALU output changes for another instruction.
+
+**Connection:** The ALU produces candidate flags; the control unit decides whether the current opcode may update them; branch logic in `dsd8_cpu` reads the stored values.
+
+**One-line explanation:** `flags_reg` is a 4-bit clocked register that preserves Z, N, C, and V until an instruction is allowed to replace them.
+
+#### `data_memory.v` — the data cupboard
+**Purpose:** Data memory stores 256 bytes that programs can load and store. It is separate from instruction memory, which is the defining feature of the Harvard organisation used here.
+
+**Main inputs:** `clk`, `reset`, `address`, `write_enable`, and `write_data`.
+**Main output:** `read_data`.
+
+**Clock and reset behaviour:** Reading is combinational from the selected address. Writing occurs on a rising clock edge when `write_enable` is active. Reset clears all 256 bytes to zero.
+
+The reset behaviour is useful for repeatable simulation because a load from an untouched location returns a known zero instead of an unknown `x`. In hardware, however, clearing every byte makes synthesis larger because the memory cannot always be mapped as a simple block RAM. The synthesis results later in this README show this cost clearly.
+
+**Connection:** `LD` reads a byte into a register. `ST` writes a register value into memory. The address and data are selected by `dsd8_cpu` from decoded register fields.
+
+**One-line explanation:** `data_memory` is a 256-byte store with combinational read, clocked write, and reset clearing.
+
+#### `io_bus.v` — the doorway to peripherals
+**Purpose:** The I/O bus carries a port number, write data, read data, read/write requests, and the ready handshake between the CPU and a peripheral.
+
+**CPU-side signals:** `cpu_port`, `cpu_write_data`, `cpu_read_data`, `cpu_read`, `cpu_write`, and `cpu_ready`.
+**Peripheral-side signals:** `peripheral_port`, `peripheral_write_data`, `peripheral_read_data`, `peripheral_read`, `peripheral_write`, and `peripheral_ready`.
+
+**Clock and reset behaviour:** None in the bus itself. It forwards signals combinationally. The important behaviour is the ready contract: the CPU completes an I/O instruction only when the selected peripheral says the transfer is ready.
+
+**Connection:** `dsd8_cpu` is on one side. The UART and other board/test peripherals are on the other side through `dsd8_top`.
+
+**One-line explanation:** `io_bus` is the request-ready bridge that lets `IN` and `OUT` communicate with slow peripherals without losing data.
+
+#### `uart.v` — serial translator and status peripheral
+**Purpose:** The UART converts a parallel CPU byte into an 8-N-1 serial frame and reconstructs a received serial frame into a parallel byte. It exposes data port `F0` and status port `F1` to software.
+
+**Main inputs:** System clock, reset, bus port/data/request signals, and serial `rx`.
+**Main outputs:** Bus read data, `bus_ready`, and serial `tx`.
+
+**Clock and reset behaviour:** Independent TX and RX finite-state machines run from the system clock. Reset returns TX to idle high, clears counters and shift registers, and clears `rx_valid`. Baud counters hold each serial bit for `CLOCK_HZ / BAUD_RATE` cycles, which is 434 cycles at 50 MHz and 115200 baud.
+
+**Connection:** The CPU reaches it through `IN` and `OUT`. It does not need a special UART instruction. Section 6 explains the hardware and Section 7 explains the Verilog blocks in detail.
+
+**One-line explanation:** `uart` is a full-duplex, memory-mapped serial peripheral with independent transmit and receive FSMs plus ready/status handshaking.
+
+#### `dsd8_cpu.v` — joins the processor modules and sequences execution
+**Purpose:** This is the CPU integration module. It instantiates the PC, instruction memory, decoder, control unit, register file, ALU, flags register, data memory, and I/O interface, then sequences instruction execution.
+
+**Main inputs:** `clk`, `reset`, I/O read data, and `io_ready`.
+**Main outputs:** I/O port/data/request signals, `halted`, and retirement information used by testbenches.
+
+The retirement outputs record the completed instruction, PC, register write, memory write, and flags. They are evidence for verification: a retirement pulse means an instruction has completed and its architectural effects can be checked.
+
+**Clock and reset behaviour:** The CPU state register and architectural writes update on rising clock edges. Reset returns execution to the beginning and clears processor state through the connected modules. I/O instructions can wait for `io_ready`, so a slow peripheral does not force the CPU to abandon the instruction.
+
+**Connection:** It is the processor core inside `dsd8_top`. It communicates with the UART and other peripherals only through the I/O signals.
+
+**One-line explanation:** `dsd8_cpu` connects the datapath and control modules, executes instructions in sequence, waits correctly for I/O, and reports each retired instruction.
+
+#### `dsd8_top.v` — joins CPU, UART, and external peripherals
+**Purpose:** The top level is the complete system boundary used for integration and synthesis. It instantiates `dsd8_cpu` and `uart`, then routes each I/O access to either the UART or an external peripheral.
+
+**Main inputs:** `clk`, `reset`, `uart_rx`, external peripheral read data, and external peripheral ready.
+**Main outputs:** `uart_tx`, external peripheral port/data/request signals, and `halted`.
+
+Ports `F0` and `F1` are selected for the UART. Other ports are forwarded to the external peripheral interface. Read data and ready are multiplexed back to the CPU from the selected destination.
+
+**Clock and reset behaviour:** The top level contains routing logic rather than a separate execution FSM. Clock and reset are distributed to the CPU and UART.
+
+**Connection:** This is the module a testbench or FPGA wrapper should instantiate when the complete CPU-plus-UART system is required. The CPU-only baseline uses `dsd8_cpu` instead.
+
+**One-line explanation:** `dsd8_top` is the complete DSD-8 system top level that routes CPU I/O between the UART and external peripherals.
+
+#### How one instruction passes through the modules
+For `XOR R3, R1, R2`, the flow is:
+
+1. `prog_counter` selects the instruction address.
+2. `instr_memory` returns word `8650`.
+3. `instr_decoder` extracts opcode `8`, destination R3, and sources R1 and R2.
+4. `control_unit` permits a register write and flag update.
+5. `register_file` supplies the values in R1 and R2.
+6. `alu` calculates the XOR result and candidate flags.
+7. On the committing clock edge, `register_file` stores the result in R3 and `flags_reg` stores the flags.
+8. `dsd8_cpu` records the retirement and advances the PC.
+For `OUT F0, R1`, the first steps are similar, but the value leaves through `io_bus` and `dsd8_top` routing to `uart`. The UART then sends the byte serially while its ready/status logic protects the transfer.
+
 ## 4. Instruction Set Architecture (ISA)
 The ISA is explained before the timing diagrams because a waveform cannot be understood from signal names alone. The reader must first know how a 16-bit instruction word is divided into fields and what each opcode means.
 ### 4.1 Instruction Format
@@ -238,7 +434,13 @@ In a baseline simulation, a program is loaded into instruction memory, the CPU f
 A register changes at writeback, not when its instruction is fetched. The `rf_we` pulse, PC advance, and new register value therefore belong to the same completed instruction.
 <div align="center">
 
+**Figure 3: Baseline CPU Multiply-Loop Timing**
 
+<img src="./readme-all-pictures/readme-pictures/05-cpu-waveform.png" alt="Baseline CPU multiply-loop timing waveform" width="900">
+
+<em>The PC advances from <code>000</code> to <code>008</code>; LDI instructions initialise R1=0D, R2=07, and R3=00; CMP and Bcc control the loop; ADD changes the accumulator to 0D; and SUB reduces the loop value to 06. Register values change only when <code>rf_we</code> pulses at writeback.</em>
+
+</div>
 ### 5.3 Baseline Smoke Program and EPWave Proof
 The smaller baseline smoke program is used because every instruction and every result can be checked directly:
 
@@ -395,6 +597,390 @@ This handshake is why an IN instruction can appear to take a long time in a wave
 On a rising clock edge with reset=1, the transmitter returns to TX_IDLE, the TX pin returns to idle 1, the receiver returns to RX_IDLE, counters and shift registers clear, and rx_valid clears.
 The present UART intentionally remains small and explainable. It has fixed 8N1 format, parameter-selected baud timing, no parity generation/checking, no interrupt output, no RTS/CTS flow control, no TX FIFO, and only one received-byte register. A framing problem is handled by not marking the byte valid when the stop bit is wrong; there is no separate framing-error status register in uart.v.
 
+### 6.8 Hex Program Files: Which File Is Used, When, and Why
+
+A hex file is the program stored in instruction memory. Each line is one 16-bit instruction written in hexadecimal. The CPU does not execute the file directly; `instr_memory` loads the words, the PC selects one word at a time, and the decoder interprets its fields.
+
+Three program files are used for three different levels of proof:
+
+| Hex file | Main testbench | What it proves | Why this program exists |
+|---|---|---|---|
+| `program.hex` | `tb_dsd8` | Fetch, decode, immediate loads, XOR, retirement, and halt | Smallest complete CPU smoke test |
+| `features.hex` | `tb_cpu_features` | Data-memory store/load, compare flags, branch, I/O wait, `IN`, `OUT`, and halt | Exercises CPU features not reached by the smoke test |
+| `uart_cpu.hex` | `tb_uart_cpu` | CPU transmits through UART, waits for a received byte, reads status, and halts | Proves complete CPU-UART integration |
+
+#### `program.hex` - baseline smoke program
+
+```text
+120D
+1407
+8650
+F000
+```
+
+**Meaning:**
+
+1. `120D` loads `0D` into R1.
+2. `1407` loads `07` into R2.
+3. `8650` calculates `R3 = R1 XOR R2 = 0A`.
+4. `F000` halts the CPU.
+
+This file is used first because every result can be checked by hand. If this program fails, the problem is in the basic CPU path, not in the UART.
+
+#### `features.hex` - CPU feature program
+
+```text
+1220
+14AB
+3440
+2640
+B0D0
+D408
+19EE
+C009
+EA40
+E541
+F000
+```
+
+This program goes further than the smoke test. It loads values, stores and reloads data through data memory, compares values, takes a conditional branch, performs input and output through test ports, and halts. Its purpose is to prove that the CPU is not merely able to execute four simple instructions; it can also use memory, flags, control flow, and the I/O handshake.
+
+The same words are also useful in `tb_modules` when checking that instruction memory returns the expected instruction at each address. That does not mean `tb_modules` executes the whole program as a CPU test; it checks the memory block itself.
+
+#### `uart_cpu.hex` - CPU-UART integration program
+
+```text
+12A6
+E3F0
+E4F0
+E6F1
+F000
+```
+
+**Meaning:**
+
+1. `12A6` loads transmit byte `A6` into R1.
+2. `E3F0` writes R1 to UART data port `F0`.
+3. `E4F0` waits for a received byte and reads it into R2.
+4. `E6F1` reads UART status into R3.
+5. `F000` halts the CPU.
+
+In the recorded test, the testbench sends `3C` into the UART receiver. The expected final state is `R1=A6`, `R2=3C`, and `R3=01`. This program is used only after the baseline CPU and standalone UART have been checked, because it tests the complete path:
+
+```text
+CPU instruction -> I/O bus -> UART TX/RX -> status -> CPU register
+```
+
+#### How the hex file reaches instruction memory
+
+The loading chain is:
+
+```text
+testbench parameter
+    -> dsd8_cpu IMEM_FILE
+    -> instr_memory INIT_FILE
+    -> $readmemh(INIT_FILE, memory)
+```
+
+In a local simulation, the hex file must be in the folder from which the simulator is run, or the parameter must contain the correct relative path. If the file cannot be opened, instruction memory remains filled with `0000`, so the CPU appears to execute repeated `NOP` instructions.
+
+EDA Playground is different: a separate hex file may not be present beside the design. For that environment, the same instruction words are embedded directly in the EDA version of instruction memory. The program and expected result do not change; only the loading method changes.
+
+#### Which file should a new reader run first?
+
+Run them in this order:
+
+1. `program.hex` with `tb_dsd8` to trust the baseline CPU.
+2. `features.hex` with `tb_cpu_features` to trust memory, branch, and I/O behaviour.
+3. `tb_uart` without a CPU hex program to trust the UART alone.
+4. `uart_cpu.hex` with `tb_uart_cpu` to trust the complete system.
+
+This order follows the development method of the project: prove the small part first, then add one layer at a time. When a later test fails, the earlier PASS results narrow down where the fault can be.
+
+### 6.9 Understanding the UART: A Reader's Guide
+
+This section explains the UART in simple words before the Verilog code is discussed. Its purpose is that a new reader should understand not only *what* the UART does, but also *why* each part exists and *how* one byte travels through the complete system.
+
+#### 6.9.1 What problem does the UART solve?
+
+The CPU works with complete bytes. For example, the CPU can place the byte `A6` on an 8-bit data bus in one operation. An external serial device, however, does not receive eight bits at the same time. It receives one bit at a time on a single wire.
+
+The UART is the translator between these two worlds:
+
+- On the CPU side, data is **parallel**: one complete byte.
+- On the external side, data is **serial**: one bit at a time.
+- For transmission, the UART converts a parallel byte into serial bits.
+- For reception, the UART collects serial bits and converts them back into a parallel byte.
+
+A simple analogy is a person sending a word letter by letter. The CPU gives the complete word to the UART, and the UART speaks it one letter at a time. When a reply arrives letter by letter, the UART collects the letters and gives the complete word back to the CPU.
+
+#### 6.9.2 Why is it called asynchronous?
+
+UART means **Universal Asynchronous Receiver/Transmitter**.
+
+It is asynchronous because the transmitter and receiver do not share a serial clock wire. Both sides agree in advance on the speed, called the **baud rate**. In this project, the baud rate is 115200 bits per second.
+
+The receiver detects the beginning of a frame from the start bit. After that, it samples each following bit at the agreed time. Correct baud timing is therefore essential. If the transmitter and receiver use very different baud rates, the receiver samples at the wrong moments and reconstructs the wrong byte.
+
+#### 6.9.3 The 8-N-1 frame
+
+This project uses the common **8-N-1** format:
+
+- **8** data bits
+- **N** means no parity bit
+- **1** stop bit
+
+One complete frame contains:
+
+| Part | Value | Purpose |
+|---|---:|---|
+| Idle | 1 | The line remains high when nothing is being sent |
+| Start bit | 0 | Tells the receiver that a new frame is beginning |
+| Data bits | 8 bits | The actual byte, sent least-significant bit first |
+| Stop bit | 1 | Marks the end of the frame and returns the line to idle |
+
+Sending one byte therefore requires 10 serial bit periods: one start bit, eight data bits, and one stop bit.
+
+#### 6.9.4 Example: sending byte A6
+
+The byte `A6` in binary is:
+
+```text
+10100110
+```
+
+UART sends the least-significant bit first, so the data bits appear on the wire in this order:
+
+```text
+0, 1, 1, 0, 0, 1, 0, 1
+```
+
+Including the start and stop bits, the complete frame is:
+
+```text
+Idle | Start | D0 D1 D2 D3 D4 D5 D6 D7 | Stop | Idle
+  1  |   0   |  0  1  1  0  0  1  0  1 |   1  |  1
+```
+
+This LSB-first order sometimes confuses new readers. The byte has not been reversed or damaged. The receiver places the first received data bit into bit position 0, the second into bit position 1, and so on. After eight data bits, the original byte `A6` is reconstructed.
+
+#### 6.9.5 Baud-rate timing in this project
+
+The system clock is 50 MHz, so one clock period is 20 ns.
+
+At 115200 baud, one serial bit lasts approximately:
+
+```text
+1 / 115200 = 8.68 microseconds
+```
+
+The number of system clocks in one bit period is approximately:
+
+```text
+50,000,000 / 115,200 = 434 clocks
+```
+
+The UART therefore holds each transmitted bit for about 434 system-clock cycles. Because one frame contains 10 bits, one complete byte takes approximately:
+
+```text
+10 x 434 = 4340 system clocks
+10 x 8.68 us = 86.8 us
+```
+
+This explains why UART communication looks very slow beside CPU instructions. The CPU can execute an instruction in a few clock cycles, but a serial byte needs thousands of clock cycles to cross the wire.
+
+#### 6.9.6 How transmission works
+
+Transmission follows these steps:
+
+1. The CPU executes an `OUT` instruction to port `F0`.
+2. The I/O bus presents the byte and a write request to the UART.
+3. If the transmitter is free, the UART accepts the byte.
+4. The transmit state machine sends the start bit `0`.
+5. It sends the eight data bits, LSB first.
+6. It sends the stop bit `1`.
+7. The transmit line returns to idle `1`.
+8. The transmitter becomes ready for another byte.
+
+The transmit state machine is:
+
+```text
+IDLE -> START -> DATA -> STOP -> IDLE
+```
+
+The shift register is important during the DATA state. It holds the byte and presents one bit at a time to the `tx` pin. After each bit period, the next bit is selected.
+
+#### 6.9.7 How reception works
+
+Reception is the reverse process:
+
+1. The receiver waits while `rx` is idle high.
+2. A falling edge from `1` to `0` indicates a possible start bit.
+3. The receiver waits until approximately the middle of the start-bit period and checks that the line is still low.
+4. It samples each data bit near the middle of its bit period.
+5. The sampled bits are placed into the receive shift register.
+6. After eight data bits, the receiver checks the stop bit.
+7. If the stop bit is valid, the completed byte is stored in the receive register.
+8. The `rx_valid` status bit becomes 1, informing the CPU that a byte is ready.
+
+Sampling near the middle of each bit is safer than sampling near an edge. Near an edge, a small timing difference can cause the receiver to read the previous or next bit. The middle of the bit gives the greatest timing margin.
+
+Because the external `rx` signal is asynchronous to the system clock, it first passes through two synchroniser flip-flops. This reduces the risk of metastability when the serial line changes close to a clock edge.
+
+#### 6.9.8 CPU-visible ports
+
+The CPU does not directly control the serial pins. It communicates with the UART through I/O ports:
+
+| Port | CPU operation | Meaning |
+|---|---|---|
+| `F0` | `OUT` | Send a byte through the transmitter |
+| `F0` | `IN` | Read the most recently received byte |
+| `F1` | `IN` | Read UART status |
+
+Port `F0` is shared because the direction of the instruction decides the operation. Writing to `F0` means transmit. Reading from `F0` means receive.
+
+#### 6.9.9 Status register
+
+The status value read from port `F1` contains:
+
+| Bit | Name | Meaning when 1 |
+|---:|---|---|
+| 0 | TX ready | The transmitter can accept a byte |
+| 1 | RX valid | A received byte is waiting to be read |
+
+Examples:
+
+| Status | Meaning |
+|---:|---|
+| `00` | Transmitter busy and no received byte is waiting |
+| `01` | Transmitter ready, no received byte is waiting |
+| `02` | Transmitter busy, received byte is waiting |
+| `03` | Transmitter ready and received byte is waiting |
+
+Reading the received byte from `F0` clears the RX-valid indication. This tells the UART that the CPU has taken the byte and that the receive register can be used again.
+
+#### 6.9.10 Handshaking between CPU and UART
+
+Handshaking means that the CPU and UART agree on when a transfer is complete. The CPU must not assume that a byte has been accepted merely because it issued an instruction.
+
+For transmission:
+
+- The CPU requests a write to port `F0`.
+- The UART indicates whether the transmitter is ready.
+- The transfer completes only when the UART accepts the byte.
+
+For reception:
+
+- The CPU requests a read from port `F0`.
+- If no byte has arrived, the transfer cannot complete yet.
+- When a complete valid frame arrives, `rx_valid` becomes 1.
+- The CPU receives the byte and the RX-valid indication is cleared.
+
+During the integrated CPU test, the CPU waits in its I/O state until the UART side is ready. This waiting is correct behaviour, not a stuck processor. Serial communication is much slower than the CPU clock, so waiting is expected.
+
+#### 6.9.11 Example CPU program
+
+The UART integration program is:
+
+```text
+12A6    LDI R1, A6      ; Place byte A6 in register R1
+E3F0    OUT R1, F0      ; Send A6 through the UART
+E4F0    IN  R2, F0      ; Wait for and read a received byte
+E6F1    IN  R3, F1      ; Read UART status
+F000    HLT             ; Stop the processor
+```
+
+In the testbench, the external serial input sends byte `3C`. The expected final result is:
+
+```text
+R1 = A6    Byte selected for transmission
+R2 = 3C    Byte received from the serial input
+R3 = 01    Transmitter ready and no unread received byte
+```
+
+The status becomes `01` because the received byte has already been read from `F0`, clearing RX valid, while the transmitter is ready again.
+
+#### 6.9.12 Why TX and RX are independent
+
+The transmitter and receiver have separate state machines and separate serial pins:
+
+- `tx` carries data from DSD-8 to the external device.
+- `rx` carries data from the external device to DSD-8.
+
+Because these paths are independent, transmission and reception can happen at the same time. This is called **full-duplex** communication.
+
+For two devices to communicate, the connections are crossed:
+
+```text
+DSD-8 TX  ->  External device RX
+DSD-8 RX  <-  External device TX
+DSD-8 GND --  External device GND
+```
+
+The common ground is necessary because both devices must agree on the voltage reference for logic 0 and logic 1.
+
+#### 6.9.13 Common misunderstandings
+
+**The CPU is not sending eight wires to the outside world.**  
+The CPU gives one parallel byte to the UART. Only the UART serial pin carries the bits one by one.
+
+**The start bit is not part of the data.**  
+It only announces that a frame is beginning.
+
+**The stop bit is not part of the data.**  
+It marks the end of the frame and gives the receiver time before the next frame.
+
+**A long wait during IN is not automatically a bug.**  
+The CPU may simply be waiting for the external device to finish sending a complete serial frame.
+
+**Status and data are different things.**  
+Port `F0` carries the byte. Port `F1` tells the CPU whether the transmitter is ready and whether a received byte is waiting.
+
+**LSB-first does not mean the byte is reversed.**  
+The receiver stores the first arriving bit as bit 0 and the last arriving data bit as bit 7, reconstructing the original byte.
+
+#### 6.9.14 Limitations of this educational UART
+
+This UART is intentionally small and explainable. Its main limitations are:
+
+- Fixed 115200 baud rate
+- Fixed 8-N-1 frame format
+- No parity generation or checking
+- No interrupt output
+- No RTS/CTS hardware flow control
+- No separate framing-error status bit
+- Only one received-byte register in this version
+
+The one-byte receive register is the most important buffering limitation. If a second byte finishes arriving before the CPU reads the first byte, the new byte cannot be stored safely. A commercial UART normally solves this with a receive FIFO and error reporting.
+
+These limitations do not mean that the basic UART protocol is incorrect. The frame format, bit order, baud timing, start/stop handling, status reporting, and CPU handshaking follow the normal UART method. The difference from a commercial UART is mainly scope: this design contains the essential mechanism in a form that students can read, simulate, and defend.
+
+#### 6.9.15 How to verify the UART
+
+Two levels of verification are used:
+
+1. **UART-only testbench (`tb_uart`)**  
+   This checks the UART directly. It sends bytes into the receiver, observes bytes from the transmitter, and checks the status behaviour.
+
+2. **CPU-UART integration testbench (`tb_uart_cpu`)**  
+   This checks the complete path from CPU instruction to I/O bus to UART and back to a CPU register.
+
+When reading the waveform, check these events in order:
+
+1. The CPU executes `OUT` to `F0`.
+2. `tx` falls from 1 to 0 for the start bit.
+3. Eight data bits appear, LSB first.
+4. `tx` returns to 1 for the stop bit.
+5. The external input sends a frame on `rx`.
+6. RX valid becomes 1 after the complete frame.
+7. The CPU reads the byte from `F0`.
+8. RX valid clears.
+9. The status read from `F1` matches the final transmitter/receiver state.
+
+
+#### 6.9.16 One-line summary
+
+The DSD-8 UART converts parallel CPU bytes into 115200-baud 8-N-1 serial frames for transmission, reconstructs received serial frames into parallel bytes, reports readiness through a status port, and uses handshaking so the CPU and serial hardware remain correctly synchronized.
 ## 7. UART Verilog Code Explanation
 This section explains rtl/uart.v in the same order as the code. The purpose is that a student can open the file and explain what every block does during a viva or demonstration.
 ### 7.1 Parameters and Ports
