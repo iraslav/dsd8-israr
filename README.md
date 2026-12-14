@@ -11,7 +11,7 @@
 
 This README is arranged as a design report. It first introduces the project and the complete processor architecture. The instruction set architecture (ISA) is then explained before any timing diagram, so every instruction in a waveform can be decoded by the reader.
 
-After the ISA, the CPU baseline and first timing waveform are explained instruction by instruction. The UART follows in three stages: hardware design, Verilog implementation, and timing/testbench evidence. Verification, comparison with a commercial UART, operating instructions, limitations, and troubleshooting follow in that order.
+After the ISA, the CPU baseline and timing waveforms establish how instructions execute. The UART chapters then move from hardware concepts to the Verilog implementation and CPU integration. Section 6.8 identifies the hex programs used by the CPU and UART testbenches; later chapters explain how to run those tests, inspect their waveforms, and understand the recorded results.
 
 > **Reading convention:** every technical figure has a numbered caption. The text before a figure identifies what to inspect; the text after it explains what the figure proves.
 
@@ -33,12 +33,12 @@ After the ISA, the CPU baseline and first timing waveform are explained instruct
 14. [Troubleshooting](#14-troubleshooting)
 15. [Credits](#15-credits)
 
-> **Source location:** place this file in the project root, beside `rtl/`, `tb/`, and `tools/`. Image paths are relative to that folder.
+> **Source location:** this README belongs in the project root, beside `rtl/`, `tests/`, and `Makefile`. Image paths are relative to that folder.
 
 ## 1. Introduction
 
 DSD-8 is an 8-bit Harvard microprocessor written in Verilog. It has separate instruction and data memories, eight general-purpose registers, four condition flags, memory-mapped input/output ports, and an integrated UART for serial communication.
-The project was not built only to make a processor that appears to work. Its central idea is proof by simulation: the same program is run on the Verilog design and on a golden reference simulator, and the instruction-by-instruction traces must match. Unit testbenches, conformance programs, UART system tests, waveforms, and lint checks provide the remaining evidence.
+The project was not built only to make a processor that appears to work. Its checked-in proof is simulation: self-checking testbenches exercise the RTL and report failures when expected CPU, memory, I/O, or UART behaviour is missing. Retirement signals and waveforms make instruction-level behaviour visible. Broader golden-model and conformance results are historical project evidence; their scripts are not included in this repository snapshot.
 ### 1.1 Project Objectives
 
 **The design objectives were to:**
@@ -47,7 +47,7 @@ The project was not built only to make a processor that appears to work. Its cen
 - separate the processor into understandable modules with one responsibility each;
 - prove the CPU first as a baseline, without depending on UART behaviour;
 - add a UART as a memory-mapped peripheral using the existing IN and OUT instructions;
-- verify the design using self-checking testbenches, golden traces, and EPWave timing diagrams; and
+- verify the design using self-checking testbenches, retirement outputs, and EPWave timing diagrams; and
 - document the design so another student can follow the flow from ISA to waveform.
 
 ### 1.2 Team and Module Ownership
@@ -74,11 +74,11 @@ The project was not built only to make a processor that appears to work. Its cen
 The design was developed from the specification outward, rather than by writing one large Verilog file and debugging it at the end. Each stage produced evidence that could be checked before the next stage depended on it.
 | Stage | Work completed | Evidence produced |
 |---|---|---|
-| **Specification** | ISA, module names, ports, and trace format fixed | Written design contract |
+| **Specification** | ISA, module names, ports, and retirement interface fixed | Written design contract |
 | **Architecture** | Datapath, memories, control FSM, and I/O map planned | Architecture diagram |
 | **Modules** | PC, memories, decoder, registers, ALU, flags, control, and I/O bus implemented | Unit testbenches |
 | **Baseline CPU** | Processor integrated without UART dependencies | Baseline programs and waveforms |
-| **Verification** | Golden traces and conformance programs compared with the DUT | Matching retirement traces |
+| **Verification** | Self-checking testbenches run against the RTL; retirement outputs and waveforms inspected | Testbench PASS/FAIL results and waveform evidence |
 | **UART** | TX/RX FSMs, baud timing, status, and bus handshake added | UART and CPU-UART testbenches |
 | **System proof** | Results, waveforms, lint, and documentation recorded | Final README and recorded logs |
 The important design decision was to prove the baseline CPU first. If a UART test had failed before the CPU was trusted, the team would not have known whether the fault was in instruction execution, the I/O bus, or the serial hardware. The baseline removed that ambiguity.
@@ -94,15 +94,15 @@ DSD-8 is a multi-cycle Harvard processor. A 9-bit program counter addresses a 51
 | **Data path** | 256-byte data memory for load and store instructions |
 | **I/O path** | I/O bus with `io_ready` handshake for switches, buttons, LEDs, display, timer, and UART |
 | **UART** | TX/RX serial pins using an 8N1 frame, baud counter, status flags, and bus handshake |
-| **Verification** | Golden simulator, DUT trace, unit tests, conformance tests, and waveforms |
-Figure 2 shows the complete instruction path. Read it from left to right: an instruction is fetched, decoded, controlled, executed through the datapath or memory/I/O path, and finally retired for trace comparison.
+| **Verification** | Self-checking testbenches, retirement outputs, and waveforms; historical broader results are identified in Section 13 |
+Figure 2 shows the complete instruction path. Read it from left to right: an instruction is fetched, decoded, controlled, executed through the datapath or memory/I/O path, and finally retired so the testbench can check its architectural effects.
 <div align="center">
 
 **Figure 2: Complete DSD-8 Architecture**
 
 <img src="./readme-all-pictures/readme-pictures/18-whole-project-architecture.svg" alt="DSD-8 whole-project architecture" width="900">
 
-<em>The diagram shows instruction fetch, decode, control, datapath, data memory, I/O bus, UART, and retirement-trace generation.</em>
+<em>The diagram shows instruction fetch, decode, control, datapath, data memory, I/O bus, UART, and the retirement outputs used by testbenches.</em>
 
 </div>
 ### 3.1 Architecture Walkthrough
@@ -118,10 +118,12 @@ Figure 2 shows the complete instruction path. Read it from left to right: an ins
 | **Data memory** | Handles load and store instructions |
 | **I/O bus** | Connects IN and OUT instructions to peripherals through the `io_ready` handshake |
 | **UART** | Converts a parallel CPU byte into a timed serial frame and received serial data into a byte |
-| **Retirement** | Records PC, instruction, writes, and flags for trace comparison |
+| **Retirement** | Exposes PC, instruction, writes, and flags so a testbench can check completed instructions |
 Most instructions take four clock cycles. LD takes five, while IN and OUT take four cycles plus any wait cycles needed by the selected peripheral. This is why io_ready is part of the architecture: a slow device can hold the CPU in the MEM/IO state without changing the instruction or losing its place.
 ### 3.2 Simulation Inside the Architecture
-Simulation follows the same path as the hardware. The assembler creates program.hex; the golden simulator creates gold.trace; the Verilog testbench runs the DUT and creates dut.trace; finally, the two traces are compared. A trace line records the sequence, PC, instruction, register write, memory write, and flags for one retired instruction.
+The checked-in simulation flow uses Icarus Verilog to compile the RTL with a self-checking testbench. The testbench loads a hex program from `tests/`, clocks the CPU, and checks retirement signals, final register values, memory effects, I/O handshakes, or UART bits as appropriate. For example, `tb_dsd8` prints one retirement record per instruction and fails immediately if an expected write or halt does not occur. Run the available suite with `make test` from the project root; the testbench list and outputs are in Section 12.
+
+The golden-simulator and conformance-trace workflow described in some historical project results is not included in this repository snapshot. Those results are labelled as recorded rather than presented as a test command that can be run from this checkout.
 ### 3.3 Instruction Execution States
 
 | State | Meaning |
@@ -132,7 +134,7 @@ Simulation follows the same path as the hardware. The assembler creates program.
 | **MEM/IO** | Data memory or a peripheral is accessed; `io_ready` can hold the CPU here |
 | **WRITEBACK** | Register, flag, or memory results are committed and recorded |
 | **NEXT / HALTED** | The PC advances or branches, or the CPU enters HALTED after HLT |
-The retirement trace is written only after the architectural state has been updated. Therefore, a trace line is a receipt for a completed instruction, not merely evidence that the instruction was fetched.
+The retirement output is asserted only after the architectural state has been updated. It is therefore evidence of a completed instruction, not merely evidence that the instruction was fetched.
 
 
 ### 3.4 Module-by-Module Reader's Guide
@@ -399,7 +401,7 @@ The baseline is the CPU-only reference version of DSD-8: the complete microproce
 | **Execution side** | `register_file`, `alu`, `flags_reg` | Store operands, calculate results, and record condition flags |
 | **Memory and control** | `data_memory`, `control_unit`, `io_bus` | Access data/peripherals and sequence the instruction |
 | **Top level** | `dsd8_cpu` | Connect the modules and produce retirement outputs |
-In a baseline simulation, a program is loaded into instruction memory, the CPU fetches and executes it cycle by cycle, and the testbench records one retirement line for every completed instruction. Comparing that trace with the golden trace checks the PC sequence, register writes, memory writes, and flags together, rather than checking only the final answer.
+In a baseline simulation, a program is loaded into instruction memory and the CPU fetches and executes it cycle by cycle. The testbench checks each retirement, expected register results, and the final halt, rather than checking only that the design compiles. The current baseline tests are self-checking; historical golden-trace comparisons are not runnable from this checkout.
 ### 5.2 First Timing Waveform: Multiply Loop Program
 
 **Figure 3** shows the first 40 clock cycles of the `08_loop` multiply example. The program begins by loading the multiplier values and loop state into registers:
@@ -599,15 +601,15 @@ The present UART intentionally remains small and explainable. It has fixed 8N1 f
 
 ### 6.8 Hex Program Files: Which File Is Used, When, and Why
 
-A hex file is the program stored in instruction memory. Each line is one 16-bit instruction written in hexadecimal. The CPU does not execute the file directly; `instr_memory` loads the words, the PC selects one word at a time, and the decoder interprets its fields.
+A hex file is the program stored in instruction memory. Each line is one 16-bit instruction written in hexadecimal. The CPU does not execute the file directly; `instr_memory` loads the words, the PC selects one word at a time, and the decoder interprets its fields. This subsection connects the UART hardware just described to the CPU and UART test programs used later in Section 9. The files are in `tests/`, and the Makefile runs the testbenches from the project root.
 
-Three program files are used for three different levels of proof:
+Three program files provide progressively broader checks:
 
 | Hex file | Main testbench | What it proves | Why this program exists |
 |---|---|---|---|
-| `program.hex` | `tb_dsd8` | Fetch, decode, immediate loads, XOR, retirement, and halt | Smallest complete CPU smoke test |
-| `features.hex` | `tb_cpu_features` | Data-memory store/load, compare flags, branch, I/O wait, `IN`, `OUT`, and halt | Exercises CPU features not reached by the smoke test |
-| `uart_cpu.hex` | `tb_uart_cpu` | CPU transmits through UART, waits for a received byte, reads status, and halts | Proves complete CPU-UART integration |
+| `tests/program.hex` | `tb_dsd8` | Fetch, decode, immediate loads, XOR, retirement, and halt | Smallest complete CPU smoke test |
+| `tests/features.hex` | `tb_cpu_features` | Data-memory store/load, compare flags, branch, I/O wait, `IN`, `OUT`, and halt | Exercises CPU features not reached by the smoke test |
+| `tests/uart_cpu.hex` | `tb_uart_cpu` | CPU transmits through UART, waits for a received byte, reads status, and halts | Proves complete CPU-UART integration |
 
 #### `program.hex` - baseline smoke program
 
@@ -645,7 +647,7 @@ F000
 
 This program goes further than the smoke test. It loads values, stores and reloads data through data memory, compares values, takes a conditional branch, performs input and output through test ports, and halts. Its purpose is to prove that the CPU is not merely able to execute four simple instructions; it can also use memory, flags, control flow, and the I/O handshake.
 
-The same words are also useful in `tb_modules` when checking that instruction memory returns the expected instruction at each address. That does not mean `tb_modules` executes the whole program as a CPU test; it checks the memory block itself.
+The same words in `tests/features.hex` are also loaded by `tb_modules` when checking that instruction memory returns the expected instruction at each address. That does not mean `tb_modules` executes the whole program as a CPU test; it checks the memory block itself.
 
 #### `uart_cpu.hex` - CPU-UART integration program
 
@@ -682,9 +684,9 @@ testbench parameter
     -> $readmemh(INIT_FILE, memory)
 ```
 
-In a local simulation, the hex file must be in the folder from which the simulator is run, or the parameter must contain the correct relative path. If the file cannot be opened, instruction memory remains filled with `0000`, so the CPU appears to execute repeated `NOP` instructions.
+In this repository, run simulations from the project root: the testbenches pass paths such as `tests/program.hex` to the `IMEM_FILE` parameter, and those paths are resolved relative to the simulator's working directory. Running from another directory can make `$readmemh` fail; the instruction-memory initialization then leaves unspecified program locations as `0000`, which can look like repeated `NOP` instructions.
 
-EDA Playground is different: a separate hex file may not be present beside the design. For that environment, the same instruction words are embedded directly in the EDA version of instruction memory. The program and expected result do not change; only the loading method changes.
+For EDA Playground, upload the required hex file with the design files or embed its words in the instruction-memory initialization. The instruction sequence and expected results stay the same; only the file-loading setup changes.
 
 #### Which file should a new reader run first?
 
@@ -1149,11 +1151,13 @@ rx_valid <= 1'b1;
 
 A successful CPU read from F0 clears rx_valid, making the one-byte receive register available for the next frame.
 ### 7.6 Parameter Check
+```verilog
 initial begin
     if (BAUD_RATE <= 0 || CLOCK_HZ < BAUD_RATE ||
         CLKS_PER_BIT < 4)
         $error("UART requires CLOCK_HZ/BAUD_RATE of at least four clocks");
 end
+```
 This simulation-time check rejects impossible timing parameters. It does not create UART datapath hardware; it protects the design from a configuration in which a bit period is too short for the FSM and synchroniser to operate meaningfully.
 
 
@@ -1227,9 +1231,10 @@ Verification proceeds from small blocks to the complete system:
 - `tb_cpu_features` proves memory, compare/branch, I/O wait, and retirement.
 - `tb_uart` proves the UART independently of the CPU.
 - `tb_uart_cpu` proves the complete CPU-plus-UART system.
-A run is accepted only when both forms of evidence agree: the self-checking PASS message proves the checks passed, and EPWave shows the timing and values that produced the result.
-### 9.2 Exact Run Instructions
-Select Verilog with Icarus Verilog 12.0, place the design on the design side, place exactly one testbench on the testbench side, enable Open EPWave, and press Run. The testbench must contain a dump block that names itself:
+
+The testbenches are self-checking: a `PASS` message means their assertions completed, while `$fatal` reports a failed check. A waveform is complementary evidence that helps explain timing; it is not a substitute for the assertions. The available local test command is `make test` (Section 12).
+### 9.2 EDA Playground Run Instructions
+For a browser-based run, select Verilog with Icarus Verilog 12.0, place the required design files on the design side, place exactly one testbench on the testbench side, enable Open EPWave, and press Run. The testbench dump block used for an EPWave capture should name the active testbench, for example:
 ```verilog
 initial begin
     $dumpfile("dump.vcd");
@@ -1244,6 +1249,8 @@ end
 | **tb_cpu_features** | Baseline CPU | `tb_cpu_features.v`; `features.hex` | Memory, branch, I/O wait, retirement PASS | memory, flags, I/O ready/read/write |
 | **tb_uart** | UART design | `tb_uart.v`; no CPU hex | UART TX/RX/status PASS | bus port/data, RX, TX, status, ready |
 | **tb_uart_cpu** | Complete CPU + UART | `tb_uart_cpu.v`; 12A6, E3F0, E4F0, E6F1, F000 | CPU/UART integration PASS | peripheral port/data, RX/TX, retire count, halted |
+
+For CPU testbenches that load a hex file, upload the matching file as well and make sure its path matches the `IMEM_FILE` argument. In the checked-in testbenches, those paths begin with `tests/`; EDA Playground may require preserving that folder path or changing it to match the uploaded filename.
 ### 9.3 Testbench Results
 | Testbench | Status | Purpose | Main Checks |
 |---|:---:|---|---|
@@ -1253,6 +1260,8 @@ end
 | **tb_cpu_features** | PASS | Exercise CPU features beyond the smoke test | Store/load, compare, branch, I/O wait, IN/OUT, retirement |
 | **tb_uart** | PASS | Verify UART independently of the CPU | Transmit A6, receive 3C, status and ready handshake |
 | **tb_uart_cpu** | PASS | Verify complete CPU-plus-UART system | OUT, RX wait, IN, status read, and halt |
+
+The `tb_alu` count is exhaustive: eight ALU operations are each checked over all 256 x 256 operand pairs (8 x 65,536 = 524,288 checks). The separate 80,000-random-pair result reported in Section 13 came from a historical run and is not a target in the checked-in Makefile.
 ### 9.4 EPWave Waveform Evidence
 Each waveform below is shown separately so that its instructions, signals, and result are not mixed with another testbench.
 #### `tb_dsd8` Waveform
@@ -1339,10 +1348,10 @@ Commercial reference: Texas Instruments TL16C550C.
 | **Registers** | 8 general-purpose registers, R0-R7 |
 | **Flags** | Z, N, C, V |
 | **Program counter** | 9 bits |
-| **Instruction memory** | 512 x 16-bit words, loaded from `program.hex` |
+| **Instruction memory** | 512 x 16-bit words; the checked-in CPU tests load programs from `tests/*.hex` |
 | **Data memory** | 256 bytes |
 | **I/O** | 256 ports reached through IN and OUT, with `io_ready` wait handshake |
-| **Instructions** | 16 opcodes; MOV and NOT are assembler shortcuts where supported |
+| **Instructions** | 16 opcodes; MOV and NOT may be assembler aliases, not additional hardware opcodes |
 | **Microarchitecture** | Multi-cycle FSM: FETCH, DECODE, EXECUTE, MEM/IO, WRITEBACK, HALTED |
 | **Speed** | 4 cycles normally; LD = 5; IN/OUT = 4 plus wait cycles |
 | **UART** | 8N1, default 115200 baud at 50 MHz, 434 clocks/bit, ports F0/F1 |
@@ -1351,25 +1360,20 @@ Commercial reference: Texas Instruments TL16C550C.
 ## 12. Repository, Tools, and Running the Project
 ### 12.1 Folder Structure
 ```text
-rtl/                  Verilog design files for the processor and UART
-tb/                   Testbenches, including the conformance harness
-tb/wave/              Testbenches that write VCD waveform files
-sim/peripherals.v     Reference peripherals for the conformance harness
-tools/dsd8asm.py      Assembler: .asm -> .hex
-tools/dsd8sim.py      Golden simulator: .hex -> gold.trace
-tests/conformance/    Sample conformance programs
-tests/extended/       Extended conformance programs
-examples/             Example programs
-scripts/              Test runners and helper scripts
-results/logs/         Recorded test logs
-results/examples/     Recorded waveforms and traces
-simulation/waveforms/ Recorded waveform pictures
-documentation/        Diagrams, charts, team photos, and web screenshots
-docs/                 Architecture and verification documentation
-frontend/, backend/   Optional DSD-8 Lab web application
-reports/              PDF report and Word guide
-Makefile              Shortcuts for lint, test, and conformance runs
+rtl/                         Processor, memory, I/O, and UART RTL
+tests/                       Self-checking testbenches and hex programs
+baseline/rtl/, baseline/tests/ CPU-only baseline design and tests
+build/                       Compiled test outputs and generated waveforms
+readme-pictures/             Project diagrams, waveforms, and screenshots
+readme-all-pictures/         README image bundle
+Makefile                     Targets for lint, test, all, wave, and clean
+README.md                    This design report
+PROJECT_REPORT.md            Project report
+index.html                   Standalone DSD-8 project/demo page
 ```
+
+The paths above describe this checkout. It does not contain `tb/`, `tools/`, `scripts/`, `sim/`, `examples/`, or `results/` directories; commands that refer to those paths are not runnable from this copy.
+
 ### 12.2 Tools Used
 <img src="./readme-all-pictures/readme-pictures/13-vs-code-official-logo.svg" alt="Visual Studio Code official logo" width="140">
 <p><em><strong>Figure 14:</strong> Visual Studio Code logo. VS Code was used for writing, organizing, and reviewing Verilog, testbenches, and project files.</em></p>
@@ -1386,110 +1390,63 @@ Makefile              Shortcuts for lint, test, and conformance runs
 <p><em><strong>Figure 16:</strong> Icarus Verilog logo. Icarus Verilog 12.0 was used for compiling and simulating the Verilog design and self-checking testbenches.</em></p>
 | Tool | Needed for | Installation |
 |---|---|---|
-| **Python 3.8+** | Assembler, golden model, and test runners | [python.org](https://www.python.org/) |
+| **GNU Make** | Runs the targets defined in `Makefile` | Install with Git Bash/MSYS2 or use WSL on Windows |
 | **Icarus Verilog 12.0** | Compiling and simulating Verilog | [Icarus Verilog](https://steveicarus.github.io/iverilog/) |
-| **GTKWave** | Viewing waveforms | Included with the Windows Icarus installer or install separately |
-| **Verilator** | Optional lint checks | Ubuntu: `sudo apt install verilator` |
-| **Node.js 18+** | Optional DSD-8 Lab web app | [nodejs.org](https://nodejs.org/) |
-Check that the tools are available:
+| **Verilator** | Optional lint check (`make lint`) | Install Verilator for your operating system |
+| **GTKWave** | Optional VCD waveform viewer (`make wave`) | Install GTKWave for your operating system |
+
+Check that the command-line tools are available:
 ```sh
-python --version
+make --version
 iverilog -V
 vvp -V
-gtkwave --version
+verilator --version
 ```
+
+On Windows, use Git Bash/MSYS2 or WSL with GNU Make and Icarus installed. The Makefile uses POSIX shell commands such as `mkdir -p`, so plain PowerShell is not the supported shell for its targets.
+
 ### 12.3 Quick Start
-From the project root:
-```powershell
-# Windows
-scripts\test.ps1
-```
+From the project root, run the checked-in self-checking testbenches:
 
 ```sh
-# Linux / macOS
-bash scripts/test.sh
+make test
 ```
-This runs the unit testbenches and conformance programs. It prints ALL PASSED, or SOME TESTS FAILED and exits with code 1.
+
+The command builds six testbench executables in `build/` and runs them. Run it from the project root because the CPU testbenches load files using paths such as `tests/program.hex`.
+
 ### 12.4 Step-by-Step Flow
-#### Assemble a Program
-```sh
-python tools/dsd8asm.py examples/08_loop.asm -o program.hex --listing program.lst
-```
-`program.hex` holds one 16-bit word per line. `program.lst` shows each address, word, and source line.
+The Makefile is the source of truth for the commands and source-file lists:
 
-#### Make the Reference Trace
-```sh
-python tools/dsd8sim.py program.hex --trace gold.trace
-```
+| Goal | Command | What it does |
+|---|---|---|
+| Run all six self-checking testbenches | `make test` | Compiles and runs `tb_uart`, `tb_alu`, `tb_modules`, `tb_dsd8`, `tb_cpu_features`, and `tb_uart_cpu` |
+| Lint the CPU RTL | `make lint` | Runs Verilator with `dsd8_cpu` as the top module |
+| Run lint and tests | `make all` | Depends on both `lint` and `test` |
+| Generate the CPU-UART waveform | `make wave` | Rebuilds/runs `tb_uart_cpu` with VCD dumping enabled |
+| Remove generated build outputs | `make clean` | Removes the `build/` directory |
 
-#### Simulate the Verilog Design
-```sh
-iverilog -g2005 -o sim.vvp rtl/dsd8_cpu.v rtl/prog_counter.v rtl/instr_memory.v rtl/instr_decoder.v rtl/register_file.v rtl/alu.v rtl/flags_reg.v rtl/data_memory.v rtl/control_unit.v rtl/io_bus.v sim/peripherals.v tb/tb_dsd8.v
-vvp -n sim.vvp
-```
-
-#### Compare the Traces
-```powershell
-# Windows
-fc dut.trace gold.trace
-```
+After `make wave`, open the generated waveform with:
 
 ```sh
-# Linux / macOS
-diff dut.trace gold.trace && echo IDENTICAL
-```
-No differences means the processor did exactly what the reference model did. Each trace line has ten fields: sequence, PC, instruction, register-write enable/address/data, memory-write enable/address/data, and flags.
-
-#### Unit Tests
-```sh
-python scripts/run_unit_tests.py
-```
-Every testbench prints TESTBENCH: PASS or TESTBENCH: FAIL.
-
-#### Random ALU Test
-```sh
-iverilog -g2005 -o alu.vvp rtl/alu.v tb/tb_alu.v
-vvp -n alu.vvp
-```
-The recorded random test checks 10,000 random operand pairs for each of the eight ALU operations, plus corner pairs.
-
-#### Conformance Suite
-```sh
-python scripts/run_conformance_fixed.py --suite all
-python scripts/run_conformance_fixed.py --suite official
-python scripts/run_conformance_fixed.py --suite extended
-```
-Use run_conformance_fixed.py, not the supplied run_conformance.py (see Troubleshooting).
-
-#### Look at Waveforms
-```sh
-iverilog -g2005 -o cpu.vvp rtl/alu.v rtl/control_unit.v rtl/data_memory.v rtl/dsd8_cpu.v rtl/flags_reg.v rtl/instr_decoder.v rtl/instr_memory.v rtl/io_bus.v rtl/prog_counter.v rtl/register_file.v sim/peripherals.v tb/wave/tb_cpu_wave.v
-vvp -n cpu.vvp +maxcycles=20000
-gtkwave wave.vcd
+gtkwave build/tb_uart_cpu.vcd
 ```
 
-#### UART Tests
-```sh
-iverilog -g2005 -o uart.vvp rtl/*.v tb/tb_uart_system.v
-vvp -n uart.vvp
-```
-
-#### Lint
-```sh
-verilator --lint-only -Wall --top-module dsd8_top rtl/*.v
-```
+The Makefile does not assemble source programs or run a golden simulator/conformance suite. The current checked-in testbenches use the hex files already in `tests/`; the broader assembler and trace-comparison results in Section 13 are historical project results, not commands supplied by this checkout.
 
 ## 13. Results and Known Limitations
 ### 13.1 Recorded Results
+
+The table distinguishes checks available in this checkout from results recorded during the broader project. Historical aggregate results are retained for context, but their original runner/log directories are not present here. Re-run the checked-in suite with `make test` to verify the current source.
+
 | Check | Result |
 |---|---|
-| **Verilator lint (-Wall)** | Clean |
-| **Unit testbenches** | 18 / 18 PASS in the recorded suite |
-| **Random ALU test** | 80,000 random + 200 corner pairs, 0 errors |
-| **Conformance suite** | 42 / 42 traces identical |
-| **UART system tests** | 15 / 15 PASS in the recorded suite |
+| **Checked-in ALU test** | 524,288 exhaustive checks: 8 operations x all 65,536 operand pairs |
+| **Broader recorded unit-test suite** | 18 / 18 PASS; historical aggregate, not the six testbenches run by the current Makefile |
+| **Historical random ALU run** | 80,000 random + 200 corner pairs, 0 errors; separate from the checked-in exhaustive `tb_alu` |
+| **Historical conformance suite** | 42 / 42 traces identical; conformance runner and programs are not included in this checkout |
+| **Historical UART system suite** | 15 / 15 PASS; the current Makefile runs the checked-in standalone and integrated UART testbenches |
 | **Multiply 13 x 7** | 51 instructions, 212 cycles, LEDs = `0x5B` (`91`) |
-| **UART echo** | CPU echoed "Hi!" through the UART |
+| **UART echo demonstration** | CPU echoed "Hi!" in a separate recorded demo; the checked-in integration test instead transmits `A6` and receives `3C` |
 Figure 17 summarises the recorded verification counts in one chart.
 <div align="center">
 
@@ -1500,7 +1457,7 @@ Figure 17 summarises the recorded verification counts in one chart.
 <em>Recorded unit-test, conformance, ALU, and UART verification results.</em>
 
 </div>
-Figure 18 shows the optional DSD-8 Lab web application replaying a recorded simulation. It is a teaching aid; the Verilog testbenches and traces remain the verification evidence.
+Figure 18 shows the DSD-8 project/demo page replaying a recorded simulation. It is a teaching aid; the Verilog testbenches and waveforms remain the verification evidence.
 <div align="center">
 
 **Figure 18: DSD-8 Lab Web Application**
@@ -1510,14 +1467,11 @@ Figure 18 shows the optional DSD-8 Lab web application replaying a recorded simu
 <em>Recorded simulation replay with integrated CPU and UART status activity.</em>
 
 </div>
-To run the optional web application:
-scripts\setup.ps1
-scripts\run.ps1
-Then open the local address printed by the run script in a browser.
+To view the standalone page, open `index.html` from the project root in a browser. It does not require the absent `scripts/`, `frontend/`, or `backend/` directories.
 ### 13.2 Known Limitations
 - The official T01-T40 tests were not available, so the local suite is the team's own implementation.
-- Some recorded numbers come from `results/logs/` because the final-report PC blocked Icarus Verilog.
-- The assembler and golden model were rerun separately.
+- The broader historical assembler, golden-model, and conformance workflow is not included in this repository snapshot.
+- Historical aggregate results cannot be reproduced from `results/logs/` here because that directory is not present.
 - No FPGA synthesis or board test has been performed.
 - The UART has one received-byte register and no TX/RX FIFO.
 - The UART frame format is fixed **8N1**.
@@ -1527,27 +1481,19 @@ Then open the local address printed by the run script in a browser.
 ## 14. Troubleshooting
 | Problem | Cause and Fix |
 |---|---|
-| **Every DUT trace line is NOP** | Use `run_conformance_fixed.py`; the supplied runner cannot set the nested `imem.IMAGE` parameter under Icarus |
-| **iverilog is not recognized** | Icarus is missing from PATH; add `C:\iverilog\bin` or reinstall it with PATH setup |
-| **Windows blocks iverilog.exe** | Device Guard or application control is blocking it; use another PC or the recorded results |
-| **$readmemh cannot open program.hex** | Run `vvp` from the folder containing `program.hex`, or embed the words for EDA Playground |
-| **python opens the Microsoft Store** | Install Python from python.org and disable the Microsoft Store app execution alias |
-| **Trace lines are shifted** | `retire_*` is sampled early or late; retirement must pulse after state update |
-| **Flags lag one instruction** | The trace reads flags before the flag register updates |
-| **BCS/BCC branch incorrectly** | DSD-8 uses C=1 for no borrow |
-| **CMP corrupts a register** | CMP must not assert register write; it only updates flags |
-| **ST writes the wrong value** | Address comes from rs1; stored value comes from the source-register field |
-| **I/O instruction appears stuck** | Check `bus_ready`: TX may be busy or RX data may not yet be valid |
-| **Data-memory reads return x** | Clear data memory at reset/startup |
-| **First instruction runs twice or is skipped** | Check PC updates during reset release |
-| **Signed comparison fails near 0x80** | Use `N != V` for signed less-than |
-| **SHR 0x80 gives 0xC0** | SHR must shift in zero, not use arithmetic sign extension |
-| **It simulates but will not synthesize** | Give every combinational output a default value to avoid inferred latches |
-| **UART receives garbage** | Both UARTs must use the same baud rate, frame format, and clock parameter |
-| **UART byte is lost** | Software did not read F0 before the next received frame; the receiver has only one byte register |
+| **`make` is not recognized** | Install GNU Make; on Windows, run the Makefile from Git Bash/MSYS2 or WSL rather than plain PowerShell. |
+| **`iverilog` or `vvp` is not recognized** | Install Icarus Verilog and ensure its `bin` directory is on `PATH`. |
+| **`make test` cannot find a hex file** | Run the command from the project root. Testbench paths such as `tests/program.hex` are relative to the current working directory. |
+| **`$readmemh` reports a missing file** | Check the `IMEM_FILE` path and run location; do not launch the simulator from `build/`. |
+| **No VCD file appears** | Run `make wave`; it compiles with `DUMP_WAVE` and writes `build/tb_uart_cpu.vcd`. |
+| **`gtkwave` is not recognized** | Install GTKWave or open the VCD with another compatible waveform viewer. |
+| **UART `IN F0` appears to wait** | This is expected until a complete valid frame arrives and `rx_valid` becomes 1. |
+| **UART byte is lost** | The receiver has one byte of storage. Read F0 before the next frame completes. |
+| **UART receives garbage** | Confirm matching baud rate and 8N1 framing at both ends; also check that RX is idle high between frames. |
+| **An older script mentioned in this report cannot be found** | This checkout does not contain the historical assembler, golden-model, conformance, or `scripts/` runners; use the targets in the checked-in `Makefile`. |
 
 ## 15. Credits
-Specification, assembler, golden simulator, harness, and sample programs: Dr Asim Samejo, Digital System Design course.
-Design, verification, and documentation: AAMIR QURBAN, ISRAR ALI, and USAMA BIN  ADAM (TeamIsrar), Sukkur IBA University.
-Open-source tools: Icarus Verilog, Verilator, GTKWave, Python, Node.js, and React.
-Full details are available in project_final_report.html, including design decisions, verification, demonstrations, defence questions, specification deviations, and source listings.
+Course specification and project framework: Dr Asim Samejo, Digital System Design course.
+Design, verification, and documentation: Israr Ali, Amir Qurban, and Usama bin Adam (TeamIsrar), Sukkur IBA University.
+Tools used for the checked-in RTL workflow: Icarus Verilog, Verilator, GNU Make, and GTKWave; EDA Playground/EPWave was also used for browser-based simulations and waveform captures.
+Additional historical materials may be described in earlier project records, but are not part of this repository snapshot.
