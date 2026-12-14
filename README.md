@@ -1548,6 +1548,6 @@ Then open the local address printed by the run script in a browser.
 
 ## 15. Credits
 Specification, assembler, golden simulator, harness, and sample programs: Dr Asim Samejo, Digital System Design course.
-Design, verification, and documentation: Israr Ali, Amir Qurban, and Usama bin Adam (TeamIsrar), Sukkur IBA University.
+Design, verification, and documentation: AAMIR QURBAN, ISRAR ALI, and USAMA BIN  ADAM (TeamIsrar), Sukkur IBA University.
 Open-source tools: Icarus Verilog, Verilator, GTKWave, Python, Node.js, and React.
 Full details are available in project_final_report.html, including design decisions, verification, demonstrations, defence questions, specification deviations, and source listings.
