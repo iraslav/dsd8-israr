@@ -54,7 +54,7 @@ The project was not built only to make a processor that appears to work. Its che
 
 | Member | Discipline | Semester | Modules Owned |
 |---|---|:---:|---|
-| **Israr Ali** (Team Lead) | Computer Systems Engineering | 7th | `prog_counter`, `instr_memory`, `instr_decoder` |
+| **Israr Ali**  | Computer Systems Engineering | 7th | `prog_counter`, `instr_memory`, `instr_decoder` |
 | **Amir Qurban** | Computer Systems Engineering | 7th | `register_file`, `alu`, `flags_reg` |
 | **Usama bin Adam** | Electrical Engineering | 7th | `data_memory`, `control_unit`, `io_bus` |
 <p align="center">
