@@ -22,13 +22,18 @@ After the ISA, the CPU baseline and timing waveforms establish how instructions 
 3. [Whole Project Architecture](#3-whole-project-architecture)
 4. [Instruction Set Architecture (ISA)](#4-instruction-set-architecture-isa)
 5. [Baseline CPU and First Timing Waveform](#5-baseline-cpu-and-first-timing-waveform)
+   5.3. [Clock-Level Interpretation](#53-clock-level-interpretation-of-a-baseline-instruction)
 6. [UART Hardware Design](#6-uart-hardware-design)
+   6.1.1. [Industrial UART Context](#611-industrial-uart-context)
 7. [UART Verilog Code Explanation](#7-uart-verilog-code-explanation)
 8. [UART Timing and CPU Integration](#8-uart-timing-and-cpu-integration)
 9. [Verification and Testbenches](#9-verification-and-testbenches)
 10. [Commercial Comparison: DSD-8 UART vs 16550 UART](#10-commercial-comparison-dsd-8-uart-vs-16550-uart)
 11. [Project Specification Summary](#11-project-specification-summary)
 12. [Repository, Tools, and Running the Project](#12-repository-tools-and-running-the-project)
+    12.5. [Yosys Synthesis](#125-yosys-synthesis)
+    12.6. [Quartus FPGA Compilation and Timing](#126-quartus-fpga-compilation-and-timing)
+    12.7. [Quartus Top-Level Comparison: CPU, UART, and AXI4-Lite](#127-quartus-top-level-comparison-cpu-uart-and-axi4-lite)
 13. [Results and Known Limitations](#13-results-and-known-limitations)
 14. [Troubleshooting](#14-troubleshooting)
 15. [Credits](#15-credits)
@@ -54,7 +59,7 @@ The project was not built only to make a processor that appears to work. Its che
 
 | Member | Discipline | Semester | Modules Owned |
 |---|---|:---:|---|
-| **Israr Ali**  | Computer Systems Engineering | 7th | `prog_counter`, `instr_memory`, `instr_decoder` |
+| **Israr Ali** (Team Lead) | Computer Systems Engineering | 7th | `prog_counter`, `instr_memory`, `instr_decoder` |
 | **Amir Qurban** | Computer Systems Engineering | 7th | `register_file`, `alu`, `flags_reg` |
 | **Usama bin Adam** | Electrical Engineering | 7th | `data_memory`, `control_unit`, `io_bus` |
 <p align="center">
@@ -285,7 +290,7 @@ The reset behaviour is useful for repeatable simulation because a load from an u
 **Main inputs:** System clock, reset, bus port/data/request signals, and serial `rx`.
 **Main outputs:** Bus read data, `bus_ready`, and serial `tx`.
 
-**Clock and reset behaviour:** Independent TX and RX finite-state machines run from the system clock. Reset returns TX to idle high, clears counters and shift registers, and clears `rx_valid`. Baud counters hold each serial bit for `CLOCK_HZ / BAUD_RATE` cycles, which is 434 cycles at 50 MHz and 115200 baud.
+**Clock and reset behaviour:** Independent TX and RX finite-state machines run from the system clock. Reset returns TX to idle high, clears counters and shift registers, resets the 16-word TX and RX FIFOs, and clears the overflow flag. Baud counters hold each serial bit for `CLOCK_HZ / BAUD_RATE` cycles, which is 434 cycles at 50 MHz and 115200 baud.
 
 **Connection:** The CPU reaches it through `IN` and `OUT`. It does not need a special UART instruction. Section 6 explains the hardware and Section 7 explains the Verilog blocks in detail.
 
@@ -385,8 +390,8 @@ The following examples are used later in the baseline and UART waveforms.
 | `0x01` | **BUTTONS** | IN | 5 push buttons in bits 4:0 |
 | `0x02` | **LEDS** | OUT | 8 LEDs |
 | `0x10 / 0x11` | **SEG_VALUE / SEG_ENABLE** | OUT | Seven-segment value and digit enables |
-| `0xF0` | **UART_DATA** | IN / OUT | OUT sends a byte; IN reads the received byte and clears `RX_VALID` |
-| `0xF1` | **UART_STATUS** | IN | Bit 1: `RX_VALID`; Bit 0: `TX_READY` |
+| `0xF0` | **UART_DATA** | IN / OUT | OUT queues a byte; IN pops the oldest received byte |
+| `0xF1` | **UART_STATUS** | IN | Bit 2: RX overflow; Bit 1: RX data available; Bit 0: TX FIFO space |
 | `0x30 / 0x31` | **TIMER_COUNT / TIMER_CTRL** | IN / OUT | Free-running timer |
 | `0x40` | **SLOW_ECHO** | IN / OUT | Test port that makes the CPU wait several cycles |
 | Others | **UNMAPPED** | — | Reads return `0x00`; writes are ignored |
@@ -443,7 +448,34 @@ A register changes at writeback, not when its instruction is fetched. The `rf_we
 <em>The PC advances from <code>000</code> to <code>008</code>; LDI instructions initialise R1=0D, R2=07, and R3=00; CMP and Bcc control the loop; ADD changes the accumulator to 0D; and SUB reduces the loop value to 06. Register values change only when <code>rf_we</code> pulses at writeback.</em>
 
 </div>
-### 5.3 Baseline Smoke Program and EPWave Proof
+### 5.3 Clock-Level Interpretation of a Baseline Instruction
+Figure 5A separates the waveform into the four logical phases that a reader should identify. It does not add extra hardware states; it explains how the existing FETCH, DECODE, EXECUTE, MEM/IO, WRITEBACK, and NEXT/HALT states are grouped around the rising edges.
+
+<div align="center">
+
+**Figure 5A: Baseline Instruction Execution at Clock Level**
+
+<img src="./readme-all-pictures/readme-pictures/22-baseline-clock-level.svg" alt="Clock-level baseline CPU instruction execution" width="900">
+
+<em>The diagram follows word 8650 through fetch, decode, ALU execution, writeback, and retirement.</em>
+
+</div>
+
+For `8650`, the process can be read edge by edge:
+
+| Clock interval | PC / state | Actual event | Observable evidence |
+|---|---|---|---|
+| Before edge A | PC = 2 | `instr_memory` addresses word 2 | `retire_ir` still shows the previous completed instruction |
+| Edge A | FETCH -> DECODE | Instruction word `8650` becomes valid | Decoder produces opcode `8`, destination R3, sources R1 and R2 |
+| Edge B | DECODE -> EXECUTE | Register file presents R1 and R2 | R1=`0D`, R2=`07` can be held stable while ALU inputs settle |
+| Between edges | EXECUTE | The combinational ALU calculates `0D XOR 07` | ALU result becomes `0A`; candidate flags settle |
+| Edge C | EXECUTE -> WRITEBACK | Architectural register write occurs | R3 becomes `0A` and `rf_we` pulses |
+| Edge D | WRITEBACK -> NEXT | Instruction is retired | `retire_ir=8650`, `retire_rf_data=0A`, PC advances |
+
+This ordering matters in a viva because it prevents two common misunderstandings. First, the ALU output is combinational and may change while the instruction is still in EXECUTE. Second, it is the writeback edge—not the edge that merely fetches the word—that makes R3 become `0A`. Retirement is therefore evidence that the architectural effect has happened, while the instruction word alone does not prove that the effect is complete.
+
+The I/O path follows the same principle but inserts waiting in MEM/IO. For `OUT F0, R1`, a rising edge does not retire the instruction merely because the command is issued. The CPU keeps the operation active until `io_ready` indicates that the selected UART or external peripheral has accepted it. A low-ready interval is therefore an intentional architectural wait, not an unknown or lost transfer.
+### 5.4 Baseline Smoke Program and EPWave Proof
 The smaller baseline smoke program is used because every instruction and every result can be checked directly:
 
 | PC | Instruction | Assembly | Architectural Result | What It Proves |
@@ -472,7 +504,7 @@ The memory and I/O retirement signals remain quiet because this program contains
 <em>Instructions <code>120D</code>, <code>1407</code>, <code>8650</code>, and <code>F000</code> retire in order at PC 0-3, producing R1=0D, R2=07, R3=0A, four retired instructions, and <code>halted=1</code>.</em>
 
 </div>
-### 5.4 I/O Wait Timing
+### 5.5 I/O Wait Timing
 Before the UART is introduced, Figure 5 explains the general I/O wait mechanism that the UART later uses. The CPU accesses slow test port 0x40. While io_ready is low, the CPU remains in MEM/IO and the instruction does not retire. On the first clock edge where io_ready is high, the transfer completes and execution continues.
 <div align="center">
 
@@ -497,10 +529,38 @@ A **UART** (Universal Asynchronous Receiver/Transmitter) converts between the CP
 | **Bit order** | Least-significant bit first |
 | **Default clock** | 50 MHz |
 | **Default baud rate** | 115200 baud |
-| **Transmit storage** | One 8-bit shift register; a new byte is accepted only when TX is idle |
-| **Receive storage** | One 8-bit received-byte register plus `rx_valid` flag |
-| **CPU synchronisation** | `bus_ready` handshake; CPU waits when TX is busy or RX data is not valid |
-| **Reset state** | TX line idle high, both FSMs idle, counters cleared, `rx_valid=0` |
+| **Transmit storage** | A 16-byte TX FIFO plus an 8-bit shift register |
+| **Receive storage** | A 16-byte RX FIFO plus an 8-bit assembled-frame register |
+| **CPU synchronisation** | `bus_ready` handshake; CPU waits when the RX FIFO is empty or the TX FIFO is full |
+| **Reset state** | TX line idle high, both FSMs idle, counters/FIFO pointers cleared, overflow flag cleared |
+
+### 6.1.1 Industrial UART Context
+Before discussing this implementation, it is useful to understand what a UART normally represents in a processor system. The basic bit-format and baud rules are old and simple, but a production peripheral must also decide how the CPU is kept from losing data under software delay. In an industrial or commercial interface, the UART is therefore usually part of a complete device-register and buffering system rather than just two small state machines.
+
+<div align="center">
+
+**Figure 5B: Industrial UART Concept and DSD-8 Scope**
+
+<img src="./readme-all-pictures/readme-pictures/23-industrial-uart.svg" alt="Industrial UART concept compared with DSD-8" width="900">
+
+<em>A general UART provides baud generation, line-format control, FIFOs, status/error logic, and CPU notification; DSD-8 keeps the essential serial datapath but reduces the surrounding interface.</em>
+
+</div>
+
+A typical commercial UART contains a programmable divisor or baud generator, TX and RX FIFOs, an interrupt controller, error reporting, and a register interface for format selection and diagnostics. The 16550, for example, separates CPU-visible registers from internal shift registers and buffers. It can tolerate substantial software delay because bytes enter a FIFO rather than being held only by the transmitter or receiver state. It can also report parity, framing, overrun, and line-break conditions and use interrupts to notify the CPU.
+
+DSD-8 adopts the essential 8N1 protocol but makes several conscious scope decisions:
+
+| Design decision | DSD-8 treatment | Engineering consequence |
+|---|---|---|
+| Baud timing | Parameterized by `CLOCK_HZ / BAUD_RATE`, but fixed for a compiled configuration | No runtime divisor registers |
+| Frame format | Fixed 8 data bits, no parity, one stop bit | Simple, predictable FSM |
+| TX buffering | 16-byte TX FIFO | CPU may queue several bytes before transmission |
+| RX buffering | 16-byte RX FIFO | Serial input can survive short CPU delays |
+| CPU notification | Polling through F1 plus bus-ready waiting | No interrupt latency or interrupt priority hardware |
+| Error reporting | RX FIFO overflow flag only | Framing/parity details are not stored |
+| Flow control | None | The CPU and external link must tolerate the FIFO and software timing |
+
 ### 6.2 Hardware Block Diagram
 Figure 6 separates the UART into its CPU side and serial-pin side. On the CPU side, data moves as a complete byte through F0, and status is read through F1. Inside the UART, the transmitter and receiver are independent finite-state machines, so transmission and reception can progress at the same time. On the pin side, only one bit is present at a time.
 <div align="center">
@@ -526,8 +586,8 @@ Figure 6 separates the UART into its CPU side and serial-pin side. On the CPU si
 | **RX synchroniser** | Passes asynchronous RX through `rx_meta` and `rx_sync` flip-flops |
 | **RX FSM** | Detects the start bit, samples eight data bits, and checks the stop bit |
 | **RX shift register** | Rebuilds the received byte from serial bits |
-| **RX data/valid register** | Stores the completed byte and records whether software has read it |
-| **Status logic** | Produces `{6'b000000, rx_valid, tx_ready}` |
+| **RX FIFO** | Stores up to 16 complete received bytes and an overflow status |
+| **Status logic** | Produces `{5'b00000, rx_overflow, rx_fifo_count != 0, tx_fifo_count < 16}` |
 ### 6.3 Baud-Rate Timing Calculation
 The number of system-clock cycles in one serial bit is:
 
@@ -544,21 +604,31 @@ CLKS_PER_BIT = CLOCK_HZ / BAUD_RATE
 - At 50 MHz, one frame lasts approximately **86.8 microseconds**.
 - The actual baud rate is approximately **115,207 baud**, close to the nominal **115200 baud**.
 In accelerated testbenches, a smaller CLKS_PER_BIT value may be used so that simulation finishes quickly. That changes simulation time, not the UART protocol: the order of start, data, and stop bits remains the same.
+
+<div align="center">
+
+**Figure 6A: Baud Calculations and TX/RX Demonstration**
+
+<img src="./readme-all-pictures/readme-pictures/24-uart-tx-rx-demos.svg" alt="UART baud calculations, TX A6, and RX 3C demonstrations" width="900">
+
+<em>The figure contrasts the real default setting with the accelerated test setting and explains the bit order of A6 and the receive result 3C.</em>
+
+</div>
 ### 6.4 Transmitter Hardware
 
 The transmitter is controlled by `tx_state`, `tx_count`, `tx_bit`, and `tx_shift`.
 
 | TX State | TX Line | Hardware Action | Next State |
 |---|:---:|---|---|
-| **TX_IDLE** | 1 | Wait for a CPU write to F0; load `bus_write_data` into `tx_shift` | TX_START |
+| **TX_IDLE** | 1 | Wait until TX FIFO count is nonzero; pop the oldest byte into `tx_shift` | TX_START |
 | **TX_START** | 0 | Hold the start bit for one bit period | TX_DATA |
 | **TX_DATA** | Current data bit | Output `tx_shift[0]`, shift right, and repeat for 8 bits | TX_STOP after bit 7 |
 | **TX_STOP** | 1 | Hold the stop bit for one bit period | TX_IDLE |
 The byte is shifted right because UART sends the least-significant bit first. After tx_shift[0] has been placed on the TX line, {1'b0, tx_shift[7:1]} moves the next data bit into position 0.
-tx_ready is true only in TX_IDLE. Consequently, the CPU cannot overwrite a byte that is still being transmitted. If software executes OUT F0 while TX is busy, bus_ready remains low and the CPU waits.
+The TX FIFO accepts a CPU byte whenever a slot remains, even while another byte is being transmitted. The CPU waits only when all 16 slots are occupied. This separates bus traffic from serial timing: software can queue several bytes, while the TX FSM removes and transmits the oldest one when it reaches TX_IDLE.
 ### 6.5 Receiver Hardware
 
-The receiver is controlled by `rx_state`, `rx_count`, `rx_bit`, `rx_shift`, `rx_data`, and `rx_valid`. Because external RX is asynchronous to the CPU clock, it first passes through synchroniser flip-flops `rx_meta` and `rx_sync`. This reduces metastability risk when the serial line changes near a clock edge.
+The receiver is controlled by `rx_state`, `rx_timer`, `rx_bit`, `rx_shift`, and the 16-byte `rx_fifo`. Because external RX is asynchronous to the CPU clock, it first passes through synchroniser flip-flops `rx_meta` and `rx_sync`. This reduces metastability risk when the serial line changes near a clock edge.
 
 | RX State | Hardware Action | Next State |
 |---|---|---|
@@ -570,34 +640,36 @@ Sampling near the centre of each bit is important. Sampling at the edge would be
 Received bits are inserted with:
 rx_shift <= {rx_sync, rx_shift[7:1]};
 The first received bit is D0. It is shifted right seven more times as D1–D7 arrive, so after eight samples D0 is in bit position 0 and D7 is in bit position 7. The reconstructed byte is therefore in normal parallel order.
-When a valid stop bit is seen and the previous byte has already been read, rx_shift is copied to rx_data and rx_valid becomes 1. Reading port F0 returns rx_data and clears rx_valid. If another byte completes while rx_valid is still 1, the new byte is not stored; this is the main buffering limitation of the present one-byte receiver.
+When a valid stop bit is seen, `rx_shift` is written to the RX FIFO if space remains. Reading port F0 removes the FIFO head and returns that byte. The RX-available status bit is set when `rx_fifo_count != 0`. If a frame completes while the FIFO is full and no read occurs during the same edge, `rx_overflow` is set. The FIFO is intentionally deeper than the original receive-byte register, but software must still drain it when a sustained serial stream arrives.
 ### 6.6 Status and Bus Handshake
 **Status port F1:**
 
-| Bit 7 | Bit 6 | Bit 5 | Bit 4 | Bit 3 | Bit 2 | Bit 1 | Bit 0 |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| 0 | 0 | 0 | 0 | 0 | 0 | **RX_VALID** | **TX_READY** |
+| Bit 7:3 | Bit 2 | Bit 1 | Bit 0 |
+|:---:|:---:|:---:|:---:|
+| Always 0 | **RX_OVERFLOW** | **RX_DATA** | **TX_FIFO_SPACE** |
 
-- `TX_READY=1`: transmitter is idle and can accept a byte.
-- `RX_VALID=1`: a received byte is waiting in `rx_data`.
+- `TX_FIFO_SPACE=1`: at least one TX-FIFO slot is available.
+- `RX_DATA=1`: at least one received byte is waiting in the RX FIFO.
+- `RX_OVERFLOW=1`: a completed frame was received while the RX FIFO was full.
 > **Status examples:**
 >
-> - After reset: `01` means TX is ready and no received byte is waiting.
-> - After receive: `03` can indicate RX_VALID=1 and TX_READY=1.
-> - After the CPU reads F0: `RX_VALID` clears.
+> - After reset: `01` means TX FIFO space is available and the RX FIFO is empty.
+> - After receive: `03` means RX data is available and TX FIFO space is available.
+> - After receiving a full FIFO with no simultaneous read: `07` means overflow plus RX data plus TX FIFO space.
+> - After drain: status `05` can remain if overflow is latched until reset.
 The `bus_ready` signal completes the hardware/software contract:
 
 | CPU Operation | Ready Condition | Reason |
 |---|---|---|
-| **Read F0** | `rx_valid=1` | Wait until a complete byte exists |
-| **Write F0** | `tx_ready=1` | Do not overwrite the active TX shift register |
+| **Read F0** | `rx_fifo_count != 0` | Wait until at least one complete byte exists |
+| **Write F0** | `tx_fifo_count < 16` | Reject a write only while the TX FIFO is full |
 | **Read F1** | Always ready | Status can be inspected at any time |
 | **Write F1** | Always ready, but no state changes | F1 status is read-only |
 | **Access another port** | Ready from the UART point of view | Another peripheral owns that port |
 This handshake is why an IN instruction can appear to take a long time in a waveform. The CPU is not stuck; it is correctly waiting for serial bits to arrive.
 ### 6.7 Reset and Limitations
-On a rising clock edge with reset=1, the transmitter returns to TX_IDLE, the TX pin returns to idle 1, the receiver returns to RX_IDLE, counters and shift registers clear, and rx_valid clears.
-The present UART intentionally remains small and explainable. It has fixed 8N1 format, parameter-selected baud timing, no parity generation/checking, no interrupt output, no RTS/CTS flow control, no TX FIFO, and only one received-byte register. A framing problem is handled by not marking the byte valid when the stop bit is wrong; there is no separate framing-error status register in uart.v.
+On a rising clock edge with reset=1, the transmitter returns to TX_IDLE, the TX pin returns to idle 1, the receiver returns to RX_IDLE, counters and pointers clear, and the RX-overflow flag clears.
+The present UART remains small and explainable but is more robust than a one-byte register. It has fixed 8N1 format, parameter-selected baud timing, separate 16-byte TX/RX FIFOs, no parity generation/checking, no interrupt output, no RTS/CTS flow control, and no separate framing or parity error register. A bad stop bit is not pushed to the RX FIFO.
 
 ### 6.8 Hex Program Files: Which File Is Used, When, and Why
 
@@ -694,7 +766,7 @@ Run them in this order:
 
 1. `program.hex` with `tb_dsd8` to trust the baseline CPU.
 2. `features.hex` with `tb_cpu_features` to trust memory, branch, and I/O behaviour.
-3. `tb_uart` without a CPU hex program to trust the UART alone.
+3. `tb_uart_axi_lite` without a CPU hex program to check the UART through its AXI4-Lite wrapper.
 4. `uart_cpu.hex` with `tb_uart_cpu` to trust the complete system.
 
 This order follows the development method of the project: prove the small part first, then add one layer at a time. When a later test fails, the earlier PASS results narrow down where the fault can be.
@@ -822,8 +894,8 @@ Reception is the reverse process:
 4. It samples each data bit near the middle of its bit period.
 5. The sampled bits are placed into the receive shift register.
 6. After eight data bits, the receiver checks the stop bit.
-7. If the stop bit is valid, the completed byte is stored in the receive register.
-8. The `rx_valid` status bit becomes 1, informing the CPU that a byte is ready.
+7. If the stop bit is valid and RX FIFO space remains, the completed byte is stored in the receive FIFO.
+8. The RX-DATA status bit becomes 1, informing the CPU that at least one byte is ready.
 
 Sampling near the middle of each bit is safer than sampling near an edge. Near an edge, a small timing difference can cause the receiver to read the previous or next bit. The middle of the bit gives the greatest timing margin.
 
@@ -875,8 +947,8 @@ For reception:
 
 - The CPU requests a read from port `F0`.
 - If no byte has arrived, the transfer cannot complete yet.
-- When a complete valid frame arrives, `rx_valid` becomes 1.
-- The CPU receives the byte and the RX-valid indication is cleared.
+- When a complete valid frame arrives, the byte is pushed into the RX FIFO.
+- The CPU receives the oldest byte and the RX-DATA indication clears when the FIFO becomes empty.
 
 During the integrated CPU test, the CPU waits in its I/O state until the UART side is ready. This waiting is correct behaviour, not a stuck processor. Serial communication is much slower than the CPU clock, so waiting is expected.
 
@@ -951,18 +1023,18 @@ This UART is intentionally small and explainable. Its main limitations are:
 - No interrupt output
 - No RTS/CTS hardware flow control
 - No separate framing-error status bit
-- Only one received-byte register in this version
+- FIFO depth is fixed at 16 words; there is no threshold or DMA interface
 
-The one-byte receive register is the most important buffering limitation. If a second byte finishes arriving before the CPU reads the first byte, the new byte cannot be stored safely. A commercial UART normally solves this with a receive FIFO and error reporting.
+The fixed 16-byte RX FIFO is more tolerant than a one-byte register, but it is still much smaller than production buffers and has no interrupt threshold. Sustained data faster than software can drain it will set the overflow flag. A commercial UART normally adds programmable thresholds, interrupts/DMA, and richer error reporting.
 
-These limitations do not mean that the basic UART protocol is incorrect. The frame format, bit order, baud timing, start/stop handling, status reporting, and CPU handshaking follow the normal UART method. The difference from a commercial UART is mainly scope: this design contains the essential mechanism in a form that students can read, simulate, and defend.
+These limitations do not mean that the basic UART protocol is incorrect. The frame format, bit order, baud timing, start/stop handling, FIFO status reporting, and CPU handshaking follow the normal UART method. The difference from a commercial UART is mainly scope: this design contains the essential mechanism in a form that students can read, simulate, and defend.
 
 #### 6.9.15 How to verify the UART
 
 Two levels of verification are used:
 
-1. **UART-only testbench (`tb_uart`)**  
-   This checks the UART directly. It sends bytes into the receiver, observes bytes from the transmitter, and checks the status behaviour.
+1. **AXI UART testbench (`tb_uart_axi_lite`)**  
+   This checks the standalone `uart_axi_lite` top-level without a CPU. It exercises AXI reads and writes, UART serial TX/RX, FIFO order, status, and receive overflow.
 
 2. **CPU-UART integration testbench (`tb_uart_cpu`)**  
    This checks the complete path from CPU instruction to I/O bus to UART and back to a CPU register.
@@ -1060,26 +1132,24 @@ CLKS_PER_BIT converts baud rate into hardware counter cycles. Separate TX and RX
 
 | Register group | Registers | Purpose |
 |---|---|---|
-| TX | `tx_state`, `tx_count`, `tx_bit`, `tx_shift` | Track transmit state, bit timing, bit index, and outgoing byte |
-| RX | `rx_meta`, `rx_sync`, `rx_state`, `rx_count`, `rx_bit`, `rx_shift`, `rx_data`, `rx_valid` | Synchronise RX, track receive progress, assemble the byte, and indicate valid data |
+| TX | `tx_state`, `tx_count`, `tx_bit`, `tx_shift`, TX FIFO pointers/count | Track transmit state, bit timing, and queued bytes |
+| RX | `rx_meta`, `rx_sync`, `rx_state`, `rx_timer`, `rx_bit`, `rx_shift`, RX FIFO pointers/count, overflow | Synchronise RX, track receive progress, assemble bytes, and report FIFO state |
 
 In hardware, these declared registers become flip-flops; the case statements implement next-state and control logic.
 ### 7.3 Ready and Read-Data Combinational Logic
-The ready signal is combinational: a data read waits until a byte is valid, and a data write waits until the transmitter is idle. Status-port accesses and accesses to other ports complete immediately.
+The ready signal is combinational: a data read waits until the RX FIFO contains a byte, and a data write waits until the TX FIFO has at least one free slot. Status-port accesses and accesses to other ports complete immediately.
 
 ```verilog
-assign tx_ready = (tx_state == TX_IDLE);
-
 assign bus_ready =
-    (bus_read && bus_port == DATA_PORT && rx_valid) ||
-    (bus_write && bus_port == DATA_PORT && tx_ready) ||
+    (bus_read && bus_port == DATA_PORT && rx_fifo_count != 0) ||
+    (bus_write && bus_port == DATA_PORT && tx_fifo_count < FIFO_DEPTH) ||
     (bus_read && bus_port == STATUS_PORT) ||
     (bus_write && bus_port == STATUS_PORT) ||
     ((bus_read || bus_write) &&
      bus_port != DATA_PORT && bus_port != STATUS_PORT);
 ```
 
-This is combinational logic, not a clocked process. bus_ready changes as soon as the port, direction, rx_valid, or tx_ready changes. It prevents the CPU from reading an empty receiver or writing into a busy transmitter.
+This is combinational logic, not a clocked process. `bus_ready` changes as soon as the port, direction, or FIFO counts change. It prevents the CPU from reading an empty receiver or writing when the TX FIFO is full.
 
 The read-data multiplexer also uses combinational logic:
 
@@ -1087,33 +1157,36 @@ The read-data multiplexer also uses combinational logic:
 always @* begin
     bus_read_data = 8'h00;
     if (bus_port == DATA_PORT)
-        bus_read_data = rx_data;
+        bus_read_data = rx_fifo[rx_fifo_read_ptr];
     else if (bus_port == STATUS_PORT)
-        bus_read_data = {6'b000000, rx_valid, tx_ready};
+        bus_read_data = {5'b00000, rx_overflow,
+                         rx_fifo_count != 0,
+                         tx_fifo_count < FIFO_DEPTH};
 end
 ```
 
-The default assignment bus_read_data = 8'h00 prevents an inferred latch. The multiplexer then selects received data for F0 or the two status bits for F1.
+The default assignment `bus_read_data = 8'h00` prevents an inferred latch. The multiplexer then selects received data for F0 or the three status bits for F1.
 
 | Port | Read data |
 |---|---|
-| `DATA_PORT` (F0) | `rx_data` |
-| `STATUS_PORT` (F1) | `{6'b000000, rx_valid, tx_ready}` |
+| `DATA_PORT` (F0) | `rx_fifo[rx_fifo_read_ptr]` |
+| `STATUS_PORT` (F1) | `{5'b00000, rx_overflow, rx_data, tx_space}` |
 | Any other port | `8'h00` |
 ### 7.4 Transmitter always @(posedge clk) Block
 The transmitter block is sequential logic, so its state and outputs change on clock edges. On reset it returns to `TX_IDLE`, clears the counter, bit index, and shift register, and drives `tx` high (the UART idle level).
 
-In `TX_IDLE`, it waits for this condition:
+At F0, a separate clocked block pushes `bus_write_data` into the TX FIFO when `tx_fifo_push` is true:
 
 ```verilog
-if (bus_write && bus_ready && bus_port == DATA_PORT)
+assign tx_fifo_push = bus_write && bus_ready &&
+                      bus_port == DATA_PORT;
 ```
 
-When this condition is true, the CPU byte is copied into `tx_shift`, `tx` is driven low for the start bit, the baud counter is loaded with `CLKS_PER_BIT-1`, and the FSM enters `TX_START`.
+In `TX_IDLE`, the FSM pops the oldest queued byte with `tx_fifo_pop`, copies it to `tx_shift`, drives `tx` low for the start bit, loads `tx_count` with `CLKS_PER_BIT-1`, and enters `TX_START`.
 
 | State | Transmitter action |
 |---|---|
-| `TX_IDLE` | Accept a byte when the CPU writes to F0 and `bus_ready` is high. |
+| `TX_IDLE` | Keep TX high; pop the oldest TX-FIFO byte and begin the frame when one is available. |
 | `TX_START` | Count down one bit period, then put `tx_shift[0]` on `tx`, shift the byte right, and enter `TX_DATA`. |
 | `TX_DATA` | Output each following data bit at each counter expiry. After bit 7, drive `tx` high and enter `TX_STOP`. |
 | `TX_STOP` | Hold the stop bit high for one bit period, then return to `TX_IDLE`. |
@@ -1134,7 +1207,7 @@ The FSM uses `rx_sync`, not the raw `rx` pin.
 | `RX_IDLE` | A low `rx_sync` indicates a possible start bit. Load the counter for about half a bit period, compensating for the two synchroniser stages with `RX_SYNC_LATENCY`. |
 | `RX_START` | Recheck near the start-bit centre. If the line is high, treat the edge as a glitch and return to idle; if it is low, accept the start bit. |
 | `RX_DATA` | Sample one bit per bit period and shift it into the receive register. |
-| `RX_STOP` | Check the stop bit. If it is high and no unread byte is pending, publish the byte and assert `rx_valid`. |
+| `RX_STOP` | Check the stop bit. If it is high and RX FIFO space remains, push the assembled byte. |
 
 The data bits are assembled least-significant bit first:
 
@@ -1142,14 +1215,15 @@ The data bits are assembled least-significant bit first:
 rx_shift <= {rx_sync, rx_shift[7:1]};
 ```
 
-After eight samples, the FSM enters RX_STOP. If the stop sample is high and rx_valid is low, the completed byte is stored:
+After eight samples, the FSM enters RX_STOP. If the stop sample is high and the RX FIFO is not full, the completed byte is stored:
 
 ```verilog
-rx_data <= rx_shift;
-rx_valid <= 1'b1;
+rx_fifo[rx_fifo_write_ptr] <= rx_shift;
+rx_fifo_write_ptr <= rx_fifo_write_ptr + 1'b1;
+rx_fifo_count <= rx_fifo_count + 1'b1;
 ```
 
-A successful CPU read from F0 clears rx_valid, making the one-byte receive register available for the next frame.
+A successful CPU read from F0 advances the RX FIFO read pointer. The FIFO count determines whether another byte is available.
 ### 7.6 Parameter Check
 ```verilog
 initial begin
@@ -1178,7 +1252,7 @@ Figure 7 shows the same frame as a timing diagram. The falling edge from idle 1 
 
 </div>
 ### 8.2 Baud-Rate Mismatch
-Figure 8 illustrates why both sides must use the same baud rate. If one UART sends at 9600 baud and the other samples as though the rate were 19200 baud, the receiver samples at the wrong positions, reconstructs the wrong byte, and may see an invalid stop bit. In the present uart.v, an invalid stop bit prevents rx_valid from being set; there is no separate error-register output.
+Figure 8 illustrates why both sides must use the same baud rate. If one UART sends at 9600 baud and the other samples as though the rate were 19200 baud, the receiver samples at the wrong positions, reconstructs the wrong byte, and may see an invalid stop bit. In the present `uart.v`, an invalid stop bit prevents the byte from being pushed to the RX FIFO and no separate framing-error code is stored.
 <div align="center">
 
 **Figure 8: Baud-Rate Mismatch**
@@ -1203,7 +1277,7 @@ The CPU-UART integration program sends byte A6, receives byte 3C, reads UART sta
 |---|---:|---|
 | R1 | `A6` | Transmitted byte |
 | R2 | `3C` | Received byte |
-| R3 | `01` | TX_READY=1 and RX_VALID=0 after the received byte is read |
+| R3 | `01` | TX FIFO has space and RX FIFO is empty after the received byte is read |
 | Retired instructions | 5 | All program instructions completed |
 | `halted` | 1 | CPU stopped at HLT |
 ### 8.4 Labelled tb_uart_cpu Timing
@@ -1219,7 +1293,7 @@ In the recorded accelerated EPWave run, the clock period is 10,000 ps and each U
 | 3,255,000 ps | `E6F1` completes | R3 becomes status 01 |
 | 3,275,000 ps | `F000` executes | `halted` becomes 1 |
 | 3,285,000 ps | Retirement complete | Retire count reaches 5 |
-The long interval before E4F0 completes is not a stuck CPU. It is the correct WAIT_IO interval while serial bits move one at a time and rx_valid has not yet been set.
+The long interval before E4F0 completes is not a stuck CPU. It is the correct WAIT_IO interval while serial bits move one at a time and the RX FIFO does not yet contain a byte.
 
 ## 9. Verification and Testbenches
 ### 9.1 Verification Strategy
@@ -1229,7 +1303,7 @@ Verification proceeds from small blocks to the complete system:
 - `tb_modules` proves individual CPU building blocks.
 - `tb_dsd8` proves the baseline CPU with a small program.
 - `tb_cpu_features` proves memory, compare/branch, I/O wait, and retirement.
-- `tb_uart` proves the UART independently of the CPU.
+- `tb_uart_axi_lite` proves the UART through its AXI4-Lite wrapper independently of the CPU.
 - `tb_uart_cpu` proves the complete CPU-plus-UART system.
 
 The testbenches are self-checking: a `PASS` message means their assertions completed, while `$fatal` reports a failed check. A waveform is complementary evidence that helps explain timing; it is not a substitute for the assertions. The available local test command is `make test` (Section 12).
@@ -1247,7 +1321,7 @@ end
 | **tb_modules** | Baseline CPU modules | `tb_modules.v`; embedded `features.hex` | Module checks PASS | PC, decoded fields, register data, flags, memory data |
 | **tb_dsd8** | Baseline CPU | `tb_dsd8.v`; 120D, 1407, 8650, F000 | DSD-8 smoke test PASS | retire IR/data, retired, halted |
 | **tb_cpu_features** | Baseline CPU | `tb_cpu_features.v`; `features.hex` | Memory, branch, I/O wait, retirement PASS | memory, flags, I/O ready/read/write |
-| **tb_uart** | UART design | `tb_uart.v`; no CPU hex | UART TX/RX/status PASS | bus port/data, RX, TX, status, ready |
+| **tb_uart_axi_lite** | `uart.v` + `uart_axi_lite.v` | `tb_uart.v`; no hex program | AXI UART TX/RX/FIFO/status/overflow assertions | AXI AW/W/B/AR/R, RX, TX, status |
 | **tb_uart_cpu** | Complete CPU + UART | `tb_uart_cpu.v`; 12A6, E3F0, E4F0, E6F1, F000 | CPU/UART integration PASS | peripheral port/data, RX/TX, retire count, halted |
 
 For CPU testbenches that load a hex file, upload the matching file as well and make sure its path matches the `IMEM_FILE` argument. In the checked-in testbenches, those paths begin with `tests/`; EDA Playground may require preserving that folder path or changing it to match the uploaded filename.
@@ -1258,10 +1332,10 @@ For CPU testbenches that load a hex file, upload the matching file as well and m
 | **tb_modules** | PASS | Prove core building blocks | PC, decoding, register access, flags, data-memory access |
 | **tb_dsd8** | PASS | Prove the smallest complete CPU program | 120D/1407 load registers; 8650 produces R3=0A; F000 halts |
 | **tb_cpu_features** | PASS | Exercise CPU features beyond the smoke test | Store/load, compare, branch, I/O wait, IN/OUT, retirement |
-| **tb_uart** | PASS | Verify UART independently of the CPU | Transmit A6, receive 3C, status and ready handshake |
+| **tb_uart_axi_lite** | PASS (reported) | Verify UART through AXI4-Lite, independently of the CPU | AXI transactions, TX/RX, FIFO ordering, status, overflow |
 | **tb_uart_cpu** | PASS | Verify complete CPU-plus-UART system | OUT, RX wait, IN, status read, and halt |
 
-The `tb_alu` count is exhaustive: eight ALU operations are each checked over all 256 x 256 operand pairs (8 x 65,536 = 524,288 checks). The separate 80,000-random-pair result reported in Section 13 came from a historical run and is not a target in the checked-in Makefile.
+The `tb_alu` count is exhaustive: eight ALU operations are each checked over all 256 x 256 operand pairs (8 x 65,536 = 524,288 checks). The AXI UART PASS is a reported project result; it was not rerun in this environment because Icarus Verilog is unavailable. The separate 80,000-random-pair result reported in Section 13 came from a historical run and is not a target in the checked-in Makefile.
 ### 9.4 EPWave Waveform Evidence
 Each waveform below is shown separately so that its instructions, signals, and result are not mixed with another testbench.
 #### `tb_dsd8` Waveform
@@ -1286,15 +1360,15 @@ Figure 10 proves features that the smoke test does not reach: data-memory store/
 <em>Proves memory access, compare/branch behaviour, I/O wait, retirement, and halt.</em>
 
 </div>
-#### `tb_uart` Waveform
-Figure 11 isolates the UART from the CPU. It shows byte A6 being transmitted, byte 3C being received, and the status/ready behaviour changing as the serial frames progress.
+#### Earlier Native-Bus UART Waveform
+Figure 11 is an earlier UART-only capture from before the AXI4-Lite testbench replaced the contents of `tests/tb_uart.v`. It is useful for understanding the serial frame and native bus signals, but it is not a waveform from the current `tb_uart_axi_lite` test.
 <div align="center">
 
-**Figure 11: `tb_uart` EPWave Verification**
+**Figure 11: Earlier Native-Bus UART EPWave Capture**
 
-<img src="./readme-all-pictures/readme-pictures/11-tb-uart-epwave-waveform.png" alt="tb_uart EPWave verification waveform" width="900">
+<img src="./readme-all-pictures/readme-pictures/11-tb-uart-epwave-waveform.png" alt="Earlier native-bus UART EPWave capture" width="900">
 
-<em>Proves transmission of A6, reception of 3C, and correct status/ready signalling.</em>
+<em>This historical capture shows the 6.050 ms-6.080 ms UART timing window, including transmitted A6, received 3C, and native UART status/ready activity. A current AXI-channel waveform has not yet been added.</em>
 
 </div>
 #### `tb_uart_cpu` Waveform
@@ -1327,10 +1401,10 @@ Figure 13 shows why the commercial device is more complex: it contains register 
 |---|---|---|---|
 | **Purpose** | Educational UART integrated with the 8-bit CPU | Commercial chip beside many microprocessors | DSD-8 proves the concept; 16550 is a general product interface |
 | **CPU interface** | Two IN/OUT ports: F0 data, F1 status | Full register map | 16550 is much more configurable |
-| **Buffering** | One TX shift register and one RX byte register | 16-byte TX/RX FIFOs with error flags | 16550 tolerates longer software delays |
+| **Buffering** | 16-byte TX/RX FIFOs plus active shift registers | 16-byte TX/RX FIFOs with error flags | DSD-8 already tolerates short bursts; 16550 has richer control |
 | **Baud rate** | Parameter-selected; 115200 baud at 50 MHz default | Programmable baud generator | 16550 adapts without RTL redesign |
 | **Frame format** | Fixed 8N1 | 5-8 data bits, parity options, 1/1.5/2 stop bits | 16550 supports more legacy protocols |
-| **Error reporting** | Invalid stop bit prevents `rx_valid` | Parity, framing, overrun, and break status | 16550 gives better fault diagnosis |
+| **Error reporting** | Latched RX FIFO overflow; invalid stop bits are discarded | Parity, framing, overrun, and break status | 16550 gives better fault diagnosis |
 | **CPU notification** | Polling or WAIT_IO | Prioritised interrupts | 16550 lets the CPU do other work |
 | **Flow control** | No RTS/CTS | Modem signals and auto RTS/CTS in TL16C550 versions | 16550 can control sender flow |
 | **Diagnostics** | Testbenches and EPWave | Loopback and error simulation | 16550 has built-in product diagnostics |
@@ -1394,6 +1468,8 @@ The paths above describe this checkout. It does not contain `tb/`, `tools/`, `sc
 | **Icarus Verilog 12.0** | Compiling and simulating Verilog | [Icarus Verilog](https://steveicarus.github.io/iverilog/) |
 | **Verilator** | Optional lint check (`make lint`) | Install Verilator for your operating system |
 | **GTKWave** | Optional VCD waveform viewer (`make wave`) | Install GTKWave for your operating system |
+| **Yosys 0.72+113** | RTL synthesis and Verilog netlist generation | Install Yosys for your operating system |
+| **Intel Quartus Prime 24.1 Lite Edition** | Cyclone IV synthesis, fitter, and static timing analysis | Intel FPGA software for the target board |
 
 Check that the command-line tools are available:
 ```sh
@@ -1401,6 +1477,7 @@ make --version
 iverilog -V
 vvp -V
 verilator --version
+yosys -V
 ```
 
 On Windows, use Git Bash/MSYS2 or WSL with GNU Make and Icarus installed. The Makefile uses POSIX shell commands such as `mkdir -p`, so plain PowerShell is not the supported shell for its targets.
@@ -1419,7 +1496,7 @@ The Makefile is the source of truth for the commands and source-file lists:
 
 | Goal | Command | What it does |
 |---|---|---|
-| Run all six self-checking testbenches | `make test` | Compiles and runs `tb_uart`, `tb_alu`, `tb_modules`, `tb_dsd8`, `tb_cpu_features`, and `tb_uart_cpu` |
+| Run all six self-checking testbenches | `make test` | Compiles and runs the AXI UART test (`tb_uart_axi_lite`), `tb_alu`, `tb_modules`, `tb_dsd8`, `tb_cpu_features`, and `tb_uart_cpu` |
 | Lint the CPU RTL | `make lint` | Runs Verilator with `dsd8_cpu` as the top module |
 | Run lint and tests | `make all` | Depends on both `lint` and `test` |
 | Generate the CPU-UART waveform | `make wave` | Rebuilds/runs `tb_uart_cpu` with VCD dumping enabled |
@@ -1433,6 +1510,176 @@ gtkwave build/tb_uart_cpu.vcd
 
 The Makefile does not assemble source programs or run a golden simulator/conformance suite. The current checked-in testbenches use the hex files already in `tests/`; the broader assembler and trace-comparison results in Section 13 are historical project results, not commands supplied by this checkout.
 
+### 12.5 Yosys Synthesis
+The complete DSD-8 CPU and UART design was synthesized with Yosys 0.72+113 (git sha1 `9e486d9dc`, GNU x86_64-w64-mingw32-g++ 15.2.1). Synthesis translates the behavioral Verilog RTL into a gate/netlist representation so that structural correctness and synthesis support can be checked independently of Icarus simulation.
+
+The recorded synthesis output is stored in [`dsd8_uart_netlist.v`](./dsd8_uart_netlist.v). This netlist is a generated implementation artifact: it contains Yosys parameterized modules, internal wires, and simplified RTL structures rather than the source-code hierarchy. The synthesis succeeded and produced a synthesized Verilog module for the UART and the CPU-memory components represented in the design.
+
+Figure 19 shows the Yosys schematic/netlist view after synthesis. The diagram exposes the actual synthesized connections, register-like structures, control logic, and datapath interconnections. It is evidence that Yosys accepted the Verilog hierarchy and lowered the design into a structural representation.
+
+<div align="center">
+
+**Figure 19A: Yosys RTL-to-Netlist Process**
+
+<img src="./readme-all-pictures/readme-pictures/25-yosys-rtl-synthesis.svg" alt="Yosys RTL synthesis process" width="900">
+
+<em>RTL parsing, hierarchy elaboration, optimization, technology-independent mapping, and netlist generation are distinct synthesis stages.</em>
+
+</div>
+
+<div align="center">
+
+**Figure 19: Yosys Synthesis Schematic**
+
+<img src="./readme-all-pictures/readme-pictures/21-yosys-synthesis-schematic.png" alt="Yosys synthesis schematic for the DSD-8 CPU and UART" width="900">
+
+<em>Yosys-generated synthesized view showing the connected CPU, memory, UART, and register/control structures.</em>
+
+</div>
+
+**Synthesis scope:**
+
+| Item | Recorded Check |
+|---|---|
+| **Synthesizer** | Yosys 0.72+113 |
+| **Input** | DSD-8 RTL, including the integrated CPU, memory, I/O, and UART hierarchy |
+| **Output** | `dsd8_uart_netlist.v` |
+| **Result** | RTL successfully elaborated and synthesized into a Verilog netlist |
+| **Purpose** | Structural/synthesis validation and preparation for implementation-oriented analysis |
+
+This Yosys synthesis is a software synthesis/check step; it is separate from the target-specific Quartus compilation and timing analysis described next. Yosys does not by itself claim Cyclone IV resource utilization, pin assignment, timing closure, or operation on a physical board.
+
+### 12.6 Quartus FPGA Compilation and Timing
+In addition to the independent Yosys synthesis check, the complete `dsd8_top` design was compiled with **Intel Quartus Prime 24.1std.0 Lite Edition** for the **Intel Cyclone IV E EP4CE22F17C7** device. The top-level design contains the 8-bit Harvard CPU, data and instruction memories, I/O routing, and memory-mapped UART. Quartus therefore performed a target-specific RTL synthesis, fitting, and timing-analysis flow rather than only translating Verilog into a technology-independent netlist.
+
+The recorded compilation completed successfully with **0 errors**. The RTL Viewer view in Figure 20 shows the generated hardware structure and net connections after Quartus elaboration. A reader can follow buses such as `bus_port`, `bus_write_data`, `bus_read_data`, UART `rx`/`tx`, reset, clock, and the CPU retirement outputs through the hierarchical view.
+
+<div align="center">
+
+**Figure 20: Quartus Prime RTL Viewer for `dsd8_top`**
+
+<img src="./readme-all-pictures/readme-pictures/26-quartus-rtl-viewer.png" alt="Quartus RTL Viewer showing the dsd8_top FPGA implementation" width="900">
+
+<em>Quartus RTL Viewer representation of the synthesized `dsd8_top` hierarchy and connected input, output, UART, and retirement structures.</em>
+
+</div>
+
+#### 12.6.1 FPGA Resource Utilization
+The resource summary demonstrates that the design is compact for a complete CPU-plus-UART implementation:
+
+| Resource Metric | Used | Available | Utilization |
+|---|---:|---:|---:|
+| **Total Logic Elements (LEs)** | 223 | 22,320 | **< 1%** |
+| **Registers / Flip-Flops** | 99 | 22,320 | **< 1%** |
+| **I/O Pins** | 32 | 154 | **21%** |
+| **Memory Bits** | 0 | 608,256 | **0%** |
+| **Embedded 9-bit Multipliers** | 0 | 132 | **0%** |
+| **Phase-Locked Loops (PLLs)** | 0 | 4 | **0%** |
+
+The small logic-element count is significant because it shows that the complete processor datapath, control logic, and UART fit on a small fraction of the EP4CE22F17C7 fabric. Approximately 99% of the logic elements remain available for an expanded peripheral set, accelerators, or additional memory.
+
+The 32 I/O pins include the clock/reset boundary and processor, UART, and peripheral-facing signals. The report does not show embedded memory or multiplier usage because the selected implementation realizes the represented storage and arithmetic using the programmable logic available in this device/report configuration.
+
+#### 12.6.2 Static Timing Analysis
+Quartus static timing analysis was evaluated under the **Slow 1200 mV 85C** timing model. A slow/cold operating condition is useful for engineering margin because it represents one of the process, voltage, and temperature corners used to estimate worst-case delays.
+
+| Clock Domain | Target Constraint | Achieved `Fmax` | Restricted `Fmax` | Status |
+|---|---:|---:|---:|---|
+| **`clk`** | 50.00 MHz (20.0 ns) | **79.79 MHz** | **79.79 MHz** | **MET** |
+
+The timing margin is:
+
+```text
+Maximum achieved clock frequency = 79.79 MHz
+Required operating frequency     = 50.00 MHz
+Frequency margin                 = 29.79 MHz
+
+Required period                  = 20.00 ns
+Maximum permitted period        = 12.53 ns approximately
+```
+
+The 79.79 MHz result means the reported critical path has enough margin to operate at the 50 MHz system clock and also indicates possible additional frequency headroom within the recorded corner. However, this is a static-analysis result, not evidence of a board-level demonstration. A real board test would additionally verify clock generation, reset behavior, pin constraints, UART external voltage levels, signal integrity, and measured runtime behavior.
+
+#### 12.6.3 Engineering Interpretation
+Three conclusions can be drawn from the Quartus compilation:
+
+1. **Synthesis compatibility:** The RTL is accepted by a mainstream FPGA implementation tool and no compile errors are reported.
+2. **Resource efficiency:** The design is small in the selected Cyclone IV device; the 223 LE result leaves substantial spare fabric.
+3. **Timing feasibility:** A 50 MHz target is not the limiting condition according to the reported Slow 1200 mV 85C analysis, because 79.79 MHz is reported as the achieved/restricted maximum.
+
+The result does not prove every pin assignment or board peripheral operation. The final FPGA confidence level requires the target's constraint file, fitted design, measured UART pin behavior, and board demo. Those items should be labelled as implementation evidence, not inferred only from a successful compile.
+
+### 12.7 Quartus Top-Level Comparison: CPU, UART, and AXI4-Lite
+
+The same FPGA family was used to examine three different design scopes. Changing the Quartus **top-level entity** matters: synthesis retains logic reachable from that entity and can remove unused logic. Selecting `uart` directly keeps its TX and RX FIFO logic in the compiled design, while selecting `uart_axi_lite` includes the AXI-to-UART bridge. Selecting `dsd8_top` instead shows the CPU, memory-mapped I/O, and UART connected as a complete system. These are complementary implementation views, not three measurements of an identical circuit.
+
+| Quartus top-level entity | What is included | Why compile it this way |
+|---|---|---|
+| `dsd8_top` | DSD-8 CPU, memories, I/O path, and integrated UART | Checks the processor-plus-peripheral system hierarchy and its 50 MHz system clock target. |
+| `uart` | The UART core, including its TX/RX FIFOs and native 8-bit bus | Measures the peripheral itself without unrelated CPU logic, and avoids pruning FIFO logic that the CPU design might not exercise or expose. |
+| `uart_axi_lite` | AXI4-Lite-facing control logic plus the existing UART core | Checks the standalone bus-adapted IP boundary and the logic added to translate AXI transfers to native UART reads and writes. |
+
+#### 12.7.1 RTL Viewer Evidence
+
+The RTL Viewer screenshots below show the elaborated logic for each selected top level. They are useful for understanding hierarchy and checking that the intended blocks and interfaces appear in the design. An RTL Viewer screenshot is **not** a substitute for the Quartus compilation summary, fitter resource report, timing report, pin assignments, or a test on a physical board.
+
+<div align="center">
+
+**Figure 21: Standalone UART Selected as the Quartus Top Level**
+
+<img src="./readme-all-pictures/readme-pictures/27-quartus-uart-top-level.png" alt="Quartus RTL Viewer netlist for the UART core selected as the top-level design" width="900">
+
+<em>The standalone view exposes the UART core's internal transmit and receive FIFO/control logic for peripheral-focused implementation analysis.</em>
+
+</div>
+
+<div align="center">
+
+**Figure 22: AXI4-Lite UART Wrapper in the Quartus RTL Viewer**
+
+<img src="./readme-all-pictures/readme-pictures/28-quartus-axi-lite-top-level.png" alt="Quartus RTL Viewer showing the uart_axi_lite AXI register and handshake logic" width="900">
+
+<em>The wrapper view shows registered AXI address, data, response, and read-channel logic around the UART connection.</em>
+
+</div>
+
+<div align="center">
+
+**Figure 23: Integrated `dsd8_top` CPU and UART System**
+
+<img src="./readme-all-pictures/readme-pictures/26-quartus-rtl-viewer.png" alt="Quartus RTL Viewer showing the DSD-8 CPU connected to the integrated UART peripheral" width="900">
+
+<em>The integrated view shows the CPU connected to the UART peripheral and the surrounding I/O handshake and data paths.</em>
+
+</div>
+
+#### 12.7.2 AXI4-Lite UART Register Bridge
+
+The `uart_axi_lite` wrapper presents the UART through the five AXI4-Lite channels: write address (`AW`), write data (`W`), write response (`B`), read address (`AR`), and read data (`R`). It captures the write address and data independently, issues a native UART bus transaction after both are available, and returns a response after the UART reports ready. Reads similarly wait for the UART bus transaction to complete before returning the byte as a zero-extended 32-bit value.
+
+| AXI byte address | Native UART port | Function |
+|---:|---:|---|
+| `0x0` | `0xF0` | Write a TX byte or read/consume the oldest RX byte. |
+| `0x4` | `0xF1` | Read the UART status byte. |
+
+The mapping is implemented using address bits `[3:2]`; addresses in each corresponding four-byte window select the same UART register. Writes use only `WDATA[7:0]`, and reads return the UART byte in `RDATA[7:0]` with the upper 24 bits zero. **Current RTL limitation:** `WSTRB` is present on the interface but is not used to qualify byte writes. Integrators should use full-word strobes for writes unless the wrapper is updated to honor byte enables.
+
+The self-checking testbench in `tests/tb_uart.v` exercises status reads, RX FIFO ordering, TX serial frames, and the overflow flag through AXI transactions. Its checks expect status `0x07` when the RX FIFO is full and overflow has occurred, then `0x05` after draining the FIFO while the sticky overflow bit remains set. This describes the assertions present in the testbench; run the test locally to establish a fresh PASS for the checked-out source.
+
+#### 12.7.3 Reported Quartus Results
+
+The following values were supplied for the three Quartus runs. The images above are RTL Viewer captures; the numerical resource and timing values should be treated as **reported compilation results**, not values independently readable from those screenshots. Preserve and publish the matching Quartus `.rpt`/compilation-summary files alongside these figures if you want readers to reproduce and audit each number.
+
+| Top-level design | Target device | Logic elements | Registers | I/O pins | Reported worst-case `Fmax` |
+|---|---|---:|---:|---:|---:|
+| `dsd8_top` | Cyclone IV E `EP4CE22F17C7` | 223 | 99 | 32 | 79.79 MHz at 85°C slow corner; 50 MHz target |
+| `uart` | Cyclone IV E `EP4CE22F17C7` | 604 | 380 | 31 | 123.09 MHz at 85°C slow corner; 134.32 MHz reported at 0°C |
+| `uart_axi_lite` | Cyclone IV E `EP4CE22F17C7` | 652 | 418 | 94 | 181.00 MHz on `s_axi_aclk` at 85°C slow corner |
+
+The AXI wrapper run is reported as 48 additional logic elements and 38 additional registers compared with the standalone UART run. This is the observed difference between two separate fitted top-level results, not a separately isolated measurement of just the wrapper's incremental cost. Likewise, the `Fmax` values are per-configuration static timing results: the integrated CPU, UART-only, and AXI-wrapped designs have different logic and I/O boundaries, so their frequencies should not be read as a direct, controlled performance comparison. `Fmax` is a timing-analysis estimate; it does not prove that the design was programmed into a board or demonstrated at that frequency.
+
+The practical outcome is a documented progression from checking the complete CPU/peripheral system, to isolating the UART for peripheral sizing, to exposing that UART behind a processor-standard bus interface. Each configuration answers a different engineering question and provides a useful basis for later SoC integration.
+
 ## 13. Results and Known Limitations
 ### 13.1 Recorded Results
 
@@ -1444,7 +1691,12 @@ The table distinguishes checks available in this checkout from results recorded 
 | **Broader recorded unit-test suite** | 18 / 18 PASS; historical aggregate, not the six testbenches run by the current Makefile |
 | **Historical random ALU run** | 80,000 random + 200 corner pairs, 0 errors; separate from the checked-in exhaustive `tb_alu` |
 | **Historical conformance suite** | 42 / 42 traces identical; conformance runner and programs are not included in this checkout |
-| **Historical UART system suite** | 15 / 15 PASS; the current Makefile runs the checked-in standalone and integrated UART testbenches |
+| **Historical UART system suite** | 15 / 15 PASS; the current Makefile runs the AXI UART and CPU-integrated UART testbenches |
+| **Yosys synthesis** | PASS; Yosys 0.72+113 generated `dsd8_uart_netlist.v` from the DSD-8 RTL |
+| **Quartus FPGA compilation** | PASS; Cyclone IV EP4CE22F17C7 compilation completed with 223 LEs, 99 registers, and 0 errors |
+| **Cyclone IV timing analysis** | 79.79 MHz achieved/restricted `Fmax` at 50 MHz target under Slow 1200 mV 85C |
+| **Quartus standalone UART** | Reported: 604 LEs, 380 registers, 123.09 MHz at 85°C slow corner (134.32 MHz reported at 0°C); detailed reports are not included |
+| **Quartus AXI4-Lite UART** | Reported: 652 LEs, 418 registers, 94 I/O pins, 181.00 MHz at 85°C slow corner; detailed reports are not included |
 | **Multiply 13 x 7** | 51 instructions, 212 cycles, LEDs = `0x5B` (`91`) |
 | **UART echo demonstration** | CPU echoed "Hi!" in a separate recorded demo; the checked-in integration test instead transmits `A6` and receives `3C` |
 Figure 17 summarises the recorded verification counts in one chart.
@@ -1472,8 +1724,8 @@ To view the standalone page, open `index.html` from the project root in a browse
 - The official T01-T40 tests were not available, so the local suite is the team's own implementation.
 - The broader historical assembler, golden-model, and conformance workflow is not included in this repository snapshot.
 - Historical aggregate results cannot be reproduced from `results/logs/` here because that directory is not present.
-- No FPGA synthesis or board test has been performed.
-- The UART has one received-byte register and no TX/RX FIFO.
+- Pin constraints and board-level demonstration should be verified separately from the recorded Quartus compile and timing result.
+- The UART has 16-byte TX/RX FIFOs, but no interrupt threshold or DMA interface.
 - The UART frame format is fixed **8N1**.
 - The UART has no parity, interrupt, RTS/CTS flow control, or separate error-status register.
 - EPWave pictures for `tb_alu` and `tb_modules` still need to be added.
@@ -1487,8 +1739,8 @@ To view the standalone page, open `index.html` from the project root in a browse
 | **`$readmemh` reports a missing file** | Check the `IMEM_FILE` path and run location; do not launch the simulator from `build/`. |
 | **No VCD file appears** | Run `make wave`; it compiles with `DUMP_WAVE` and writes `build/tb_uart_cpu.vcd`. |
 | **`gtkwave` is not recognized** | Install GTKWave or open the VCD with another compatible waveform viewer. |
-| **UART `IN F0` appears to wait** | This is expected until a complete valid frame arrives and `rx_valid` becomes 1. |
-| **UART byte is lost** | The receiver has one byte of storage. Read F0 before the next frame completes. |
+| **UART `IN F0` appears to wait** | This is expected until a complete valid frame is pushed into the RX FIFO. |
+| **UART byte is lost** | The RX FIFO can overflow if software drains it too slowly. Read F0 promptly and check overflow status. |
 | **UART receives garbage** | Confirm matching baud rate and 8N1 framing at both ends; also check that RX is idle high between frames. |
 | **An older script mentioned in this report cannot be found** | This checkout does not contain the historical assembler, golden-model, conformance, or `scripts/` runners; use the targets in the checked-in `Makefile`. |
 
