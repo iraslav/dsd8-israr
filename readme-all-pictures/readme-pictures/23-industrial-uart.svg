@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="640" viewBox="0 0 1100 640">
+  <rect width="1100" height="640" fill="#fffaf0"/>
+  <text x="550" y="48" text-anchor="middle" font-family="Segoe UI,Arial" font-size="28" font-weight="700" fill="#7c2d12">From industrial UART concept to DSD-8 implementation</text>
+  <g font-family="Segoe UI,Arial" font-size="17">
+    <rect x="40" y="90" width="310" height="470" rx="20" fill="#eff6ff" stroke="#2563eb" stroke-width="3"/>
+    <text x="195" y="130" text-anchor="middle" font-size="21" font-weight="700" fill="#1e3a8a">Industrial UART block</text>
+    <rect x="75" y="165" width="240" height="65" rx="12" fill="#dbeafe"/>
+    <text x="195" y="194" text-anchor="middle" font-weight="700">Programmable divisor</text><text x="195" y="217" text-anchor="middle">baud / line format</text>
+    <rect x="75" y="250" width="240" height="65" rx="12" fill="#ede9fe"/>
+    <text x="195" y="279" text-anchor="middle" font-weight="700">TX and RX FIFOs</text><text x="195" y="302" text-anchor="middle">buffer bursts</text>
+    <rect x="75" y="335" width="240" height="65" rx="12" fill="#ffedd5"/>
+    <text x="195" y="364" text-anchor="middle" font-weight="700">Error + interrupt logic</text><text x="195" y="387" text-anchor="middle">parity, framing, overrun</text>
+    <rect x="75" y="420" width="240" height="65" rx="12" fill="#dcfce7"/>
+    <text x="195" y="449" text-anchor="middle" font-weight="700">Status and modem control</text><text x="195" y="472" text-anchor="middle">DMA, RTS/CTS, loopback</text>
+    <text x="195" y="535" text-anchor="middle" fill="#64748b">Example scope: 16550-style UART</text>
+
+    <rect x="420" y="90" width="310" height="470" rx="20" fill="#fefce8" stroke="#ca8a04" stroke-width="3"/>
+    <text x="575" y="130" text-anchor="middle" font-size="21" font-weight="700" fill="#854d0e">What DSD-8 implements</text>
+    <rect x="455" y="165" width="240" height="65" rx="12" fill="#fef9c3"/>
+    <text x="575" y="194" text-anchor="middle" font-weight="700">Fixed 8N1 frame</text><text x="575" y="217" text-anchor="middle">LSB-first serial data</text>
+    <rect x="455" y="250" width="240" height="65" rx="12" fill="#dcfce7"/>
+    <text x="575" y="279" text-anchor="middle" font-weight="700">16-byte TX and RX FIFOs</text><text x="575" y="302" text-anchor="middle">stored in RTL arrays</text>
+    <rect x="455" y="335" width="240" height="65" rx="12" fill="#fee2e2"/>
+    <text x="575" y="364" text-anchor="middle" font-weight="700">Poll-ready status</text><text x="575" y="387" text-anchor="middle">RX data / TX space / overflow</text>
+    <rect x="455" y="420" width="240" height="65" rx="12" fill="#e0e7ff"/>
+    <text x="575" y="449" text-anchor="middle" font-weight="700">CPU bus handshake</text><text x="575" y="472" text-anchor="middle">F0 data, F1 status</text>
+    <text x="575" y="535" text-anchor="middle" fill="#64748b">Educational, synthesizable, FIFO-backed</text>
+
+    <rect x="800" y="90" width="260" height="470" rx="20" fill="#fdf2f8" stroke="#db2777" stroke-width="3"/>
+    <text x="930" y="130" text-anchor="middle" font-size="21" font-weight="700" fill="#9d174d">Design limits</text>
+    <g fill="#831843">
+      <text x="825" y="190">• Fixed frame format</text>
+      <text x="825" y="235">• No parity hardware</text>
+      <text x="825" y="280">• No interrupt output</text>
+      <text x="825" y="325">• No RTS/CTS control</text>
+      <text x="825" y="370">• No DMA interface</text>
+      <text x="825" y="415">• No separate parity/framing</text>
+      <text x="825" y="460">  status register</text>
+      <text x="825" y="505">• CPU polls status rather than</text>
+      <text x="825" y="530">  reacting to interrupts</text>
+    </g>
+  </g>
+</svg>
