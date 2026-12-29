@@ -59,8 +59,8 @@ The project was not built only to make a processor that appears to work. Its che
 
 | Member | Discipline | Semester | Modules Owned |
 |---|---|:---:|---|
-| **Israr Ali**  | Computer Systems Engineering | 7th | `prog_counter`, `instr_memory`, `instr_decoder` |
-| **Amir Qurban** | Computer Systems Engineering | 7th | `register_file`, `alu`, `flags_reg` |
+| **Israr Ali** (Team Lead) | Computer Systems Engineering | 7th | `prog_counter`, `instr_memory`, `instr_decoder` |
+| **Amir Qurban** | Computer Systems Engineering | 7th | `register_file`, `alu`, `flags_reg`; UART add-on integration; Yosys synthesis and FPGA/Quartus implementation work |
 | **Usama bin Adam** | Electrical Engineering | 7th | `data_memory`, `control_unit`, `io_bus` |
 <p align="center">
   <img src="./readme-all-pictures/readme-pictures/01-israr-ali.png" alt="Israr Ali" width="220">
@@ -90,6 +90,7 @@ The important design decision was to prove the baseline CPU first. If a UART tes
 
 ## 3. Whole Project Architecture
 DSD-8 is a multi-cycle Harvard processor. A 9-bit program counter addresses a 512-word instruction memory; each instruction is 16 bits. Data uses a separate 256-byte memory. The decoder extracts the opcode and operands, the control unit selects the operation, the register file supplies values, and the ALU and flags register produce arithmetic results and condition flags.
+
 | Architecture part | Function |
 |---|---|
 | **Program** | `program.hex` contains 16-bit instruction words |
@@ -100,17 +101,48 @@ DSD-8 is a multi-cycle Harvard processor. A 9-bit program counter addresses a 51
 | **I/O path** | I/O bus with `io_ready` handshake for switches, buttons, LEDs, display, timer, and UART |
 | **UART** | TX/RX serial pins using an 8N1 frame, baud counter, status flags, and bus handshake |
 | **Verification** | Self-checking testbenches, retirement outputs, and waveforms; historical broader results are identified in Section 13 |
-Figure 2 shows the complete instruction path. Read it from left to right: an instruction is fetched, decoded, controlled, executed through the datapath or memory/I/O path, and finally retired so the testbench can check its architectural effects.
+
+### 3.1 CPU-Only Baseline Architecture
+
+The baseline is the processor core without an integrated UART. It contains the PC, instruction memory, decoder, control FSM, register file, ALU, flags, data memory, write-back selection, branch logic, and a generic I/O request/ready interface. This is the CPU-only reference used to verify instruction execution before adding a serial peripheral.
+
 <div align="center">
 
-**Figure 2: Complete DSD-8 Architecture**
+**Figure 2A: DSD-8 CPU-Only Baseline Architecture**
 
-<img src="./readme-all-pictures/readme-pictures/18-whole-project-architecture.svg" alt="DSD-8 whole-project architecture" width="900">
+<img src="./readme-all-pictures/readme-pictures/18-whole-project-architecture.svg" alt="CPU-only DSD-8 baseline architecture without UART" width="1000">
 
-<em>The diagram shows instruction fetch, decode, control, datapath, data memory, I/O bus, UART, and the retirement outputs used by testbenches.</em>
+<em>The CPU baseline keeps the I/O interface generic: the connected device can be a testbench or another peripheral, and no UART logic is present.</em>
 
 </div>
-### 3.1 Architecture Walkthrough
+
+Read the baseline from left to right: the PC addresses instruction memory, the decoder and control FSM select the operation, and the register file supplies operands to the ALU. Results return through write-back; flags drive branch decisions that can change the PC. Loads and stores use the separate data memory. I/O stays generic: the CPU holds a request until the external device returns `io_ready`.
+
+### 3.2 Complete CPU and UART Connectivity
+
+The supplied complete-connectivity diagram extends the baseline with the UART and top-level routing. It is read alongside the baseline figure: the left-hand CPU path remains the processor, while the center routing block chooses between the UART and non-UART peripherals.
+
+<div align="center">
+
+**Figure 2B: Complete DSD-8 CPU and UART Connectivity**
+
+<img src="./readme-all-pictures/readme-pictures/18-dsd8-complete-connectivity.png" alt="Complete DSD-8 CPU, UART, and peripheral connectivity diagram" width="1000">
+
+<em>The figure shows CPU fetch/decode/datapath/writeback and branch paths, UART bus routing and serial TX/RX paths, reset/clock distribution, and the I/O ready handshake.</em>
+
+</div>
+
+### 3.3 Architecture Walkthrough
+
+The integrated diagram is divided into the blue CPU region on the left, the orange UART region on the right, and the I/O/top-routing block between them. Its arrows show the main signal directions; the checklist along the bottom summarizes the connections.
+
+**CPU instruction and datapath flow:** The 9-bit program counter (PC) selects a 16-bit word from instruction memory. The instruction register/decoder separates the opcode and register/address fields. The control unit and CPU FSM sequence the operation. The register file supplies operands to the ALU and provides values for memory or I/O operations. ALU results and condition flags (Z, N, C, V) feed writeback and branch logic. The write-back mux selects the value appropriate to the instruction (immediate, memory, I/O, or ALU result) for the destination register. Branch logic can load a new PC address; otherwise normal execution advances to the next instruction.
+
+**CPU-to-peripheral routing:** The CPU presents an I/O port, read/write request, and write data to the I/O bus and top-level routing. Ports `F0` and `F1` select the UART; other ports use the external peripheral interface. The selected device's read data and `ready` signal are returned to the CPU. While a selected device is not ready, the CPU FSM holds the I/O instruction in its wait state and does not issue the next fetch.
+
+**UART transmit and receive:** An `OUT` to data port `F0` queues a byte in the 16-entry TX FIFO. The TX state machine sends an 8-N-1 frame: start bit, eight data bits least-significant-bit first, then stop bit. On receive, the external `uart_rx` input passes through a two-flop synchronizer before the RX state machine samples the frame and queues the byte in the 16-entry RX FIFO. An `IN` from `F0` reads the oldest received byte. Status port `F1` reports TX space, RX data availability, and the sticky RX-overflow indication.
+
+**Clock, baud, and reset:** The diagram's 50 MHz clock and 115200-baud settings give 434 system-clock cycles per serial bit (`50,000,000 / 115,200`, integer division). The shared reset initializes the CPU state and UART state/FIFOs. The bottom handshake summary captures the overall contract: request, wait for ready, complete the transfer, then return the CPU to fetch.
 
 | Component | Responsibility |
 |---|---|
@@ -125,11 +157,11 @@ Figure 2 shows the complete instruction path. Read it from left to right: an ins
 | **UART** | Converts a parallel CPU byte into a timed serial frame and received serial data into a byte |
 | **Retirement** | Exposes PC, instruction, writes, and flags so a testbench can check completed instructions |
 Most instructions take four clock cycles. LD takes five, while IN and OUT take four cycles plus any wait cycles needed by the selected peripheral. This is why io_ready is part of the architecture: a slow device can hold the CPU in the MEM/IO state without changing the instruction or losing its place.
-### 3.2 Simulation Inside the Architecture
+### 3.4 Simulation Inside the Architecture
 The checked-in simulation flow uses Icarus Verilog to compile the RTL with a self-checking testbench. The testbench loads a hex program from `tests/`, clocks the CPU, and checks retirement signals, final register values, memory effects, I/O handshakes, or UART bits as appropriate. For example, `tb_dsd8` prints one retirement record per instruction and fails immediately if an expected write or halt does not occur. Run the available suite with `make test` from the project root; the testbench list and outputs are in Section 12.
 
 The golden-simulator and conformance-trace workflow described in some historical project results is not included in this repository snapshot. Those results are labelled as recorded rather than presented as a test command that can be run from this checkout.
-### 3.3 Instruction Execution States
+### 3.5 Instruction Execution States
 
 | State | Meaning |
 |---|---|
@@ -142,7 +174,7 @@ The golden-simulator and conformance-trace workflow described in some historical
 The retirement output is asserted only after the architectural state has been updated. It is therefore evidence of a completed instruction, not merely evidence that the instruction was fetched.
 
 
-### 3.4 Module-by-Module Reader's Guide
+### 3.6 Module-by-Module Reader's Guide
 The design is divided into twelve RTL files. Each file has one main responsibility. This separation is deliberate: when a waveform is wrong, the team can ask which module owns the incorrect signal instead of searching through one large Verilog file.
 
 The modules can be remembered in five groups:
@@ -1368,7 +1400,7 @@ Figure 11 is an earlier UART-only capture from before the AXI4-Lite testbench re
 
 <img src="./readme-all-pictures/readme-pictures/11-tb-uart-epwave-waveform.png" alt="Earlier native-bus UART EPWave capture" width="900">
 
-<em>This historical capture shows the 6.050 ms-6.080 ms UART timing window, including transmitted A6, received 3C, and native UART status/ready activity. A current AXI-channel waveform has not yet been added.</em>
+<em>Asset filename: `11-tb-uart-epwave-waveform.png`. This historical capture shows the 6.050 ms-6.080 ms UART timing window, including transmitted A6, received 3C, and native UART status/ready activity. A current AXI-channel waveform has not yet been added.</em>
 
 </div>
 #### `tb_uart_cpu` Waveform
@@ -1449,29 +1481,29 @@ index.html                   Standalone DSD-8 project/demo page
 The paths above describe this checkout. It does not contain `tb/`, `tools/`, `scripts/`, `sim/`, `examples/`, or `results/` directories; commands that refer to those paths are not runnable from this copy.
 
 ### 12.2 Tools Used
-<img src="./readme-all-pictures/readme-pictures/13-vs-code-official-logo.svg" alt="Visual Studio Code official logo" width="140">
-<p><em><strong>Figure 14:</strong> Visual Studio Code logo. VS Code was used for writing, organizing, and reviewing Verilog, testbenches, and project files.</em></p>
+
 <div align="center">
-
-**Figure 15: EDA Playground**
-
-<img src="./readme-all-pictures/readme-pictures/14-eda-playground-official-logo.png" alt="EDA Playground logo" width="260">
-
-<em>Browser-based simulation and EPWave waveform inspection environment.</em>
-
+<img src="https://brandlogos.sgp1.digitaloceanspaces.com/svg/logos/visual-studio-code.svg" alt="Visual Studio Code logo" width="105">
+<img src="./readme-all-pictures/readme-pictures/14-eda-playground-official-logo.png" alt="EDA Playground logo" width="170">
+<img src="https://upload.wikimedia.org/wikipedia/en/c/cb/Icarus_Verilog_logo2.png" alt="Icarus Verilog logo" width="105">
+<img src="./readme-all-pictures/readme-pictures/29-yosyshq-logo.png" alt="Yosys Open Synthesis Suite logo" width="190">
+<img src="./readme-all-pictures/readme-pictures/30-quartus-prime-tool-mark.svg" alt="Intel Quartus Prime Lite Edition tool mark" width="205">
+<img src="./readme-all-pictures/readme-pictures/31-altera-fpga-tool-mark.svg" alt="Altera FPGA tool mark" width="205">
 </div>
-<img src="./readme-all-pictures/readme-pictures/15-icarus-verilog-logo.png" alt="Icarus Verilog logo" width="140">
-<p><em><strong>Figure 16:</strong> Icarus Verilog logo. Icarus Verilog 12.0 was used for compiling and simulating the Verilog design and self-checking testbenches.</em></p>
+
+<p align="center"><em>Editor, simulator, synthesis, and FPGA implementation tools used or documented by this project. Quartus and Altera badges are project-made identifiers; the Yosys banner is from YosysHQ.</em></p>
+
 | Tool | Needed for | Installation |
 |---|---|---|
 | **GNU Make** | Runs the targets defined in `Makefile` | Install with Git Bash/MSYS2 or use WSL on Windows |
 | **Icarus Verilog 12.0** | Compiling and simulating Verilog | [Icarus Verilog](https://steveicarus.github.io/iverilog/) |
 | **Verilator** | Optional lint check (`make lint`) | Install Verilator for your operating system |
 | **GTKWave** | Optional VCD waveform viewer (`make wave`) | Install GTKWave for your operating system |
-| **Yosys 0.72+113** | RTL synthesis and Verilog netlist generation | Install Yosys for your operating system |
-| **Intel Quartus Prime 24.1 Lite Edition** | Cyclone IV synthesis, fitter, and static timing analysis | Intel FPGA software for the target board |
+| **Yosys 0.72+113 (`yosys` CLI)** | RTL synthesis and Verilog netlist generation | [YosysHQ](https://yosyshq.net/yosys/) |
+| **Intel Quartus Prime 24.1 Lite / Altera FPGA tools** | Cyclone IV target synthesis, fitting, RTL viewing, and static timing analysis | Install the Quartus Prime Lite release that supports the target device |
 
 Check that the command-line tools are available:
+
 ```sh
 make --version
 iverilog -V
@@ -1479,6 +1511,8 @@ vvp -V
 verilator --version
 yosys -V
 ```
+
+The `yosys` command-line program is the tool used for the recorded RTL synthesis. It is not a Makefile target; `make test` and `make lint` cover simulation and lint, while the Yosys netlist and synthesis evidence are documented in Section 12.5. Quartus Prime is the FPGA-specific implementation tool used for the project; the target device is an Intel Cyclone IV E from the Altera FPGA family.
 
 On Windows, use Git Bash/MSYS2 or WSL with GNU Make and Icarus installed. The Makefile uses POSIX shell commands such as `mkdir -p`, so plain PowerShell is not the supported shell for its targets.
 
@@ -1533,7 +1567,7 @@ Figure 19 shows the Yosys schematic/netlist view after synthesis. The diagram ex
 
 <img src="./readme-all-pictures/readme-pictures/21-yosys-synthesis-schematic.png" alt="Yosys synthesis schematic for the DSD-8 CPU and UART" width="900">
 
-<em>Yosys-generated synthesized view showing the connected CPU, memory, UART, and register/control structures.</em>
+<em>Asset filename: `21-yosys-synthesis-schematic.png`. Yosys-generated synthesized view showing the connected CPU, memory, UART, and register/control structures.</em>
 
 </div>
 
