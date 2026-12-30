@@ -1571,6 +1571,25 @@ Figure 19 shows the Yosys schematic/netlist view after synthesis. The diagram ex
 
 </div>
 
+#### Synthesis Metrics Summary (`dsd8_top`)
+
+| Module | Wires | Cells | Share of Total Cells | Notes |
+|---|---:|---:|---:|---|
+| `data_memory` | 1,603 | 6,994 | 83.9% | Biggest area/cell driver (DFF-mapped RAM) |
+| `dsd8_cpu` | 174 | 506 | 6.1% | Parameterized CPU wrapper |
+| `alu` | 132 | 341 | 4.1% | Arithmetic and logic datapath |
+| `register_file` | 75 | 295 | 3.5% | General-purpose register bank |
+| `instr_memory` | 11 | 68 | 0.8% | Parameterized instruction ROM/memory |
+| `control_unit` | 46 | 52 | 0.6% | Control FSM and decode logic |
+| `prog_counter` | 16 | 48 | 0.6% | PC and increment logic |
+| `dsd8_top` | 36 | 34 | 0.4% | Top-level glue plus `uart_peripheral` stub |
+| `flags_reg` | 5 | 4 | <0.1% | Status flags |
+| `instr_decoder` | 10 | 0 | 0.0% | Folded/optimized out in this pass |
+| `io_bus` | 12 | 0 | 0.0% | Pass-through/optimized out in this pass |
+| **Design hierarchy total** | **2,120** | **8,332** | **100%** | Excludes blackboxed `uart` internals |
+
+The listed module cell counts sum to 8,342, which is 10 more than the supplied hierarchy total of 8,332. Confirm the per-module counts or total against the original Yosys report before treating these metrics as final.
+
 **Synthesis scope:**
 
 | Item | Recorded Check |
