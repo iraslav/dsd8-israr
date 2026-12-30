@@ -32,8 +32,9 @@ After the ISA, the CPU baseline and timing waveforms establish how instructions 
 11. [Project Specification Summary](#11-project-specification-summary)
 12. [Repository, Tools, and Running the Project](#12-repository-tools-and-running-the-project)
     12.5. [Yosys Synthesis](#125-yosys-synthesis)
-    12.6. [Quartus FPGA Compilation and Timing](#126-quartus-fpga-compilation-and-timing)
-    12.7. [Quartus Top-Level Comparison: CPU, UART, and AXI4-Lite](#127-quartus-top-level-comparison-cpu-uart-and-axi4-lite)
+    12.6. [OpenLane ASIC Staging and CI Verification](#126-openlane-asic-staging-and-ci-verification)
+    12.7. [Quartus FPGA Compilation and Timing](#127-quartus-fpga-compilation-and-timing)
+    12.8. [Quartus Top-Level Comparison: CPU, UART, and AXI4-Lite](#128-quartus-top-level-comparison-cpu-uart-and-axi4-lite)
 13. [Results and Known Limitations](#13-results-and-known-limitations)
 14. [Troubleshooting](#14-troubleshooting)
 15. [Credits](#15-credits)
@@ -59,7 +60,7 @@ The project was not built only to make a processor that appears to work. Its che
 
 | Member | Discipline | Semester | Modules Owned |
 |---|---|:---:|---|
-| **Israr Ali**  | Computer Systems Engineering | 7th | `prog_counter`, `instr_memory`, `instr_decoder` |
+| **Israr Ali** (Team Lead) | Computer Systems Engineering | 7th | `prog_counter`, `instr_memory`, `instr_decoder` |
 | **Amir Qurban** | Computer Systems Engineering | 7th | `register_file`, `alu`, `flags_reg`; UART add-on integration; Yosys synthesis and FPGA/Quartus implementation work |
 | **Usama bin Adam** | Electrical Engineering | 7th | `data_memory`, `control_unit`, `io_bus` |
 <p align="center">
@@ -1500,6 +1501,7 @@ The paths above describe this checkout. It does not contain `tb/`, `tools/`, `sc
 | **Verilator** | Optional lint check (`make lint`) | Install Verilator for your operating system |
 | **GTKWave** | Optional VCD waveform viewer (`make wave`) | Install GTKWave for your operating system |
 | **Yosys 0.72+113 (`yosys` CLI)** | RTL synthesis and Verilog netlist generation | [YosysHQ](https://yosyshq.net/yosys/) |
+| **Google Colab** | Hosted notebook environment used for the separate Yosys synthesis and ASIC staging preparation | [Open Google Colab](https://colab.research.google.com/) |
 | **Intel Quartus Prime 24.1 Lite / Altera FPGA tools** | Cyclone IV target synthesis, fitting, RTL viewing, and static timing analysis | Install the Quartus Prime Lite release that supports the target device |
 
 Check that the command-line tools are available:
@@ -1512,7 +1514,7 @@ verilator --version
 yosys -V
 ```
 
-The `yosys` command-line program is the tool used for the recorded RTL synthesis. It is not a Makefile target; `make test` and `make lint` cover simulation and lint, while the Yosys netlist and synthesis evidence are documented in Section 12.5. Quartus Prime is the FPGA-specific implementation tool used for the project; the target device is an Intel Cyclone IV E from the Altera FPGA family.
+The `yosys` command-line program is the tool used for RTL synthesis. It is not a Makefile target; `make test` and `make lint` cover simulation and lint, while the Yosys netlist and synthesis evidence are documented in Section 12.5. Google Colab provided the hosted notebook environment for the separate ASIC-staging preparation described in Section 12.6. Quartus Prime is the FPGA-specific implementation tool used for the project; the target device is an Intel Cyclone IV E from the Altera FPGA family.
 
 On Windows, use Git Bash/MSYS2 or WSL with GNU Make and Icarus installed. The Makefile uses POSIX shell commands such as `mkdir -p`, so plain PowerShell is not the supported shell for its targets.
 
@@ -1600,9 +1602,64 @@ The listed module cell counts sum to 8,342, which is 10 more than the supplied h
 | **Result** | RTL successfully elaborated and synthesized into a Verilog netlist |
 | **Purpose** | Structural/synthesis validation and preparation for implementation-oriented analysis |
 
-This Yosys synthesis is a software synthesis/check step; it is separate from the target-specific Quartus compilation and timing analysis described next. Yosys does not by itself claim Cyclone IV resource utilization, pin assignment, timing closure, or operation on a physical board.
+This recorded Yosys synthesis is distinct from both the OpenLane ASIC staging flow in Section 12.6 and the target-specific Quartus FPGA compilation in Section 12.7. Yosys alone does not claim FPGA resource utilization, pin assignment, timing closure, or operation on a physical board.
 
-### 12.6 Quartus FPGA Compilation and Timing
+### 12.6 OpenLane ASIC Staging and CI Verification
+
+The ASIC hand-off and GitHub Actions workflow shown here are maintained in the companion `dsd8-cpu-openlane` repository, separate from this local checkout. The screenshots document that repository's workflow and its run history; the `config.json`, workflow, and report files listed below are not present in this checkout.
+
+#### Yosys synthesis baseline in Google Colab
+
+A separate Yosys run in Google Colab used `dsd8_top` as the top module and generated the synthesis statistics and netlist used for the ASIC staging work. The staged UART interface was blackboxed with a Verilog stub so the CPU hierarchy could be synthesized without including the full UART implementation. This is a staging boundary, not a claim that the UART was synthesized into the ASIC netlist.
+
+The reported baseline is 8,332 cells and 2,120 wires. `data_memory` is the primary cell-count driver at 6,994 cells (about 83.9%), since it is implemented as DFF-mapped RAM. A dedicated SRAM macro is a possible future optimization; it has not been implemented in this project. The per-module breakdown and the 10-cell discrepancy in the supplied report are shown in the Yosys metrics table above.
+
+#### OpenLane configuration hand-off
+
+The companion repository's `config.json` stages the design for the `sky130A` PDK with these settings:
+
+| Setting | Staged value | Purpose |
+|---|---|---|
+| Design name | `dsd8_top` | Selects the processor system top |
+| Clock port / period | `clk` / `40.0 ns` | Sets a 25 MHz target clock |
+| `FP_CORE_UTIL` | `30` | Sets the target core utilization |
+| `PL_TARGET_DENSITY_PCT` | `38` | Sets the target placement density |
+| `SYNTH_BLACKBOX_MODULES` | `["uart"]` | Keeps UART internals outside this staging netlist |
+
+#### GitHub Actions staging checks
+
+The companion workflow, `.github/workflows/gds.yml`, is configured to run on pushes to `main` and on manual `workflow_dispatch`. Its current checks:
+
+1. Check out the repository with `actions/checkout@v4`.
+2. Verify the expected RTL/configuration files and their paths, including `dsd8_top.v`, `uart.v`, and `config.json`.
+3. Check that Docker is available and inspect runner disk space.
+4. Fail normally when a check fails; the workflow does not use `|| true` to hide errors.
+
+<div align="center">
+
+**Figure 19B: OpenLane GitHub Actions Workflow**
+
+<img src="./readme-all-pictures/readme-pictures/32-openlane-github-actions-workflow.png" alt="GitHub view of the OpenLane gds.yml workflow file" width="1000">
+
+<em>The screenshot shows the workflow triggers and repository/Docker/disk verification steps.</em>
+
+</div>
+
+The hosted OpenLane/GDSII run is currently deferred: the reported runner could not pull `ghcr.io/efabless/openlane2:latest` because the registry returned `not found`. Therefore, a green run in the workflow history means the configured staging checks passed; it does not mean OpenLane completed placement and routing or produced GDSII.
+
+<div align="center">
+
+**Figure 19C: GitHub Actions Run History for OpenLane Staging**
+
+<img src="./readme-all-pictures/readme-pictures/33-openlane-github-actions-runs.png" alt="GitHub Actions workflow run history showing successful and failed verification attempts" width="1000">
+
+<em>The latest displayed run is green, while earlier iterations show failed checks. The current workflow validates staging prerequisites, not GDSII generation.</em>
+
+</div>
+
+The reported companion-repository artifacts are `reports/stat.log` (raw Yosys statistics), `reports/synth_netlist.v` (synthesized Verilog netlist), `config.json` (OpenLane settings), and `.github/workflows/gds.yml` (CI checks). They are not included in this local checkout.
+
+### 12.7 Quartus FPGA Compilation and Timing
 In addition to the independent Yosys synthesis check, the complete `dsd8_top` design was compiled with **Intel Quartus Prime 24.1std.0 Lite Edition** for the **Intel Cyclone IV E EP4CE22F17C7** device. The top-level design contains the 8-bit Harvard CPU, data and instruction memories, I/O routing, and memory-mapped UART. Quartus therefore performed a target-specific RTL synthesis, fitting, and timing-analysis flow rather than only translating Verilog into a technology-independent netlist.
 
 The recorded compilation completed successfully with **0 errors**. The RTL Viewer view in Figure 20 shows the generated hardware structure and net connections after Quartus elaboration. A reader can follow buses such as `bus_port`, `bus_write_data`, `bus_read_data`, UART `rx`/`tx`, reset, clock, and the CPU retirement outputs through the hierarchical view.
@@ -1617,7 +1674,7 @@ The recorded compilation completed successfully with **0 errors**. The RTL Viewe
 
 </div>
 
-#### 12.6.1 FPGA Resource Utilization
+#### 12.7.1 FPGA Resource Utilization
 The resource summary demonstrates that the design is compact for a complete CPU-plus-UART implementation:
 
 | Resource Metric | Used | Available | Utilization |
@@ -1633,7 +1690,7 @@ The small logic-element count is significant because it shows that the complete 
 
 The 32 I/O pins include the clock/reset boundary and processor, UART, and peripheral-facing signals. The report does not show embedded memory or multiplier usage because the selected implementation realizes the represented storage and arithmetic using the programmable logic available in this device/report configuration.
 
-#### 12.6.2 Static Timing Analysis
+#### 12.7.2 Static Timing Analysis
 Quartus static timing analysis was evaluated under the **Slow 1200 mV 85C** timing model. A slow/cold operating condition is useful for engineering margin because it represents one of the process, voltage, and temperature corners used to estimate worst-case delays.
 
 | Clock Domain | Target Constraint | Achieved `Fmax` | Restricted `Fmax` | Status |
@@ -1653,7 +1710,7 @@ Maximum permitted period        = 12.53 ns approximately
 
 The 79.79 MHz result means the reported critical path has enough margin to operate at the 50 MHz system clock and also indicates possible additional frequency headroom within the recorded corner. However, this is a static-analysis result, not evidence of a board-level demonstration. A real board test would additionally verify clock generation, reset behavior, pin constraints, UART external voltage levels, signal integrity, and measured runtime behavior.
 
-#### 12.6.3 Engineering Interpretation
+#### 12.7.3 Engineering Interpretation
 Three conclusions can be drawn from the Quartus compilation:
 
 1. **Synthesis compatibility:** The RTL is accepted by a mainstream FPGA implementation tool and no compile errors are reported.
@@ -1662,7 +1719,7 @@ Three conclusions can be drawn from the Quartus compilation:
 
 The result does not prove every pin assignment or board peripheral operation. The final FPGA confidence level requires the target's constraint file, fitted design, measured UART pin behavior, and board demo. Those items should be labelled as implementation evidence, not inferred only from a successful compile.
 
-### 12.7 Quartus Top-Level Comparison: CPU, UART, and AXI4-Lite
+### 12.8 Quartus Top-Level Comparison: CPU, UART, and AXI4-Lite
 
 The same FPGA family was used to examine three different design scopes. Changing the Quartus **top-level entity** matters: synthesis retains logic reachable from that entity and can remove unused logic. Selecting `uart` directly keeps its TX and RX FIFO logic in the compiled design, while selecting `uart_axi_lite` includes the AXI-to-UART bridge. Selecting `dsd8_top` instead shows the CPU, memory-mapped I/O, and UART connected as a complete system. These are complementary implementation views, not three measurements of an identical circuit.
 
@@ -1672,7 +1729,7 @@ The same FPGA family was used to examine three different design scopes. Changing
 | `uart` | The UART core, including its TX/RX FIFOs and native 8-bit bus | Measures the peripheral itself without unrelated CPU logic, and avoids pruning FIFO logic that the CPU design might not exercise or expose. |
 | `uart_axi_lite` | AXI4-Lite-facing control logic plus the existing UART core | Checks the standalone bus-adapted IP boundary and the logic added to translate AXI transfers to native UART reads and writes. |
 
-#### 12.7.1 RTL Viewer Evidence
+#### 12.8.1 RTL Viewer Evidence
 
 The RTL Viewer screenshots below show the elaborated logic for each selected top level. They are useful for understanding hierarchy and checking that the intended blocks and interfaces appear in the design. An RTL Viewer screenshot is **not** a substitute for the Quartus compilation summary, fitter resource report, timing report, pin assignments, or a test on a physical board.
 
@@ -1706,7 +1763,7 @@ The RTL Viewer screenshots below show the elaborated logic for each selected top
 
 </div>
 
-#### 12.7.2 AXI4-Lite UART Register Bridge
+#### 12.8.2 AXI4-Lite UART Register Bridge
 
 The `uart_axi_lite` wrapper presents the UART through the five AXI4-Lite channels: write address (`AW`), write data (`W`), write response (`B`), read address (`AR`), and read data (`R`). It captures the write address and data independently, issues a native UART bus transaction after both are available, and returns a response after the UART reports ready. Reads similarly wait for the UART bus transaction to complete before returning the byte as a zero-extended 32-bit value.
 
@@ -1719,7 +1776,7 @@ The mapping is implemented using address bits `[3:2]`; addresses in each corresp
 
 The self-checking testbench in `tests/tb_uart.v` exercises status reads, RX FIFO ordering, TX serial frames, and the overflow flag through AXI transactions. Its checks expect status `0x07` when the RX FIFO is full and overflow has occurred, then `0x05` after draining the FIFO while the sticky overflow bit remains set. This describes the assertions present in the testbench; run the test locally to establish a fresh PASS for the checked-out source.
 
-#### 12.7.3 Reported Quartus Results
+#### 12.8.3 Reported Quartus Results
 
 The following values were supplied for the three Quartus runs. The images above are RTL Viewer captures; the numerical resource and timing values should be treated as **reported compilation results**, not values independently readable from those screenshots. Preserve and publish the matching Quartus `.rpt`/compilation-summary files alongside these figures if you want readers to reproduce and audit each number.
 
