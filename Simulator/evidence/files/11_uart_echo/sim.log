@@ -1,0 +1,18 @@
+
+===== assemble (tools/dsd8asm.py) =====
+$ python3 -I /home/claude/DSD8_LAB_COMPLETE/tools/dsd8asm.py program.asm -o program.hex
+(exit 0, 35 ms)
+assembled 17 instructions -> program.hex
+
+===== golden reference (tools/dsd8sim.py) =====
+$ python3 -I /home/claude/DSD8_LAB_COMPLETE/tools/dsd8sim.py program.hex --trace gold.trace --state-out gold_state.json --switches 0 --buttons 0 --max-instrs 3000
+(exit 0, 67 ms)
+retired 3000 instructions -> gold.trace (hit instruction limit, did not halt)
+
+===== vvp =====
+$ /usr/bin/vvp -n sim.vvp +maxcycles=3000 +switches=0 +buttons=0 +rxstim=rx_stim.txt
+(exit 0, 120 ms)
+WARNING: /home/claude/DSD8_LAB_COMPLETE/rtl/instr_memory.v:21: $readmemh(program.hex): Not enough words in the file for the requested range [0:511].
+VCD info: dumpfile wave.vcd opened for output.
+SIM-SUMMARY cycles=1380 retired=343 halted=1 stall_cycles=0 leds=00 seg_value=00
+/home/claude/DSD8_LAB_COMPLETE/tb/wave/tb_cpu_wave.v:285: $finish called at 748968187 (1ps)

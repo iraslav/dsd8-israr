@@ -1,0 +1,2 @@
+Linting rtl/*.v with: verilator --lint-only -Wall
+lint: clean

@@ -1,0 +1,2378 @@
+{
+  "generated": "2026-12-04T21:53:11.898Z",
+  "kind": "re-executed here: TS model vs tools/dsd8asm.py, tools/dsd8sim.py and the recorded Icarus Verilog run (2026-12-01)",
+  "node": "v24.22.3",
+  "python": "3.14.2",
+  "esbuild": "0.21.5",
+  "assembler": {
+    "files": [
+      {
+        "file": "examples/01_nop_hlt.asm",
+        "pythonExit": 0,
+        "pyWords": 4,
+        "tsWords": 4,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/02_ldi_demo.asm",
+        "pythonExit": 0,
+        "pyWords": 10,
+        "tsWords": 10,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/03_addition.asm",
+        "pythonExit": 0,
+        "pyWords": 10,
+        "tsWords": 10,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/04_subtraction.asm",
+        "pythonExit": 0,
+        "pyWords": 7,
+        "tsWords": 7,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/05_alu_logic.asm",
+        "pythonExit": 0,
+        "pyWords": 10,
+        "tsWords": 10,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/06_memory_rw.asm",
+        "pythonExit": 0,
+        "pyWords": 10,
+        "tsWords": 10,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/07_branching.asm",
+        "pythonExit": 0,
+        "pyWords": 12,
+        "tsWords": 12,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/08_loop.asm",
+        "pythonExit": 0,
+        "pyWords": 12,
+        "tsWords": 12,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/09_uart_transmit.asm",
+        "pythonExit": 0,
+        "pyWords": 25,
+        "tsWords": 25,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/10_uart_receive.asm",
+        "pythonExit": 0,
+        "pyWords": 14,
+        "tsWords": 14,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/11_uart_echo.asm",
+        "pythonExit": 0,
+        "pyWords": 17,
+        "tsWords": 17,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/12_uart_full_duplex.asm",
+        "pythonExit": 0,
+        "pyWords": 23,
+        "tsWords": 23,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/13_io_handshake.asm",
+        "pythonExit": 0,
+        "pyWords": 9,
+        "tsWords": 9,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/14_bubble_sort.asm",
+        "pythonExit": 0,
+        "pyWords": 46,
+        "tsWords": 46,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "examples/15_popcount.asm",
+        "pythonExit": 0,
+        "pyWords": 11,
+        "tsWords": 11,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t01_ldi_each_reg.asm",
+        "pythonExit": 0,
+        "pyWords": 11,
+        "tsWords": 11,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t02_ldi_boundaries.asm",
+        "pythonExit": 0,
+        "pyWords": 8,
+        "tsWords": 8,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t03_mov_all_pairs.asm",
+        "pythonExit": 0,
+        "pyWords": 73,
+        "tsWords": 73,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t04_ldi_keeps_flags.asm",
+        "pythonExit": 0,
+        "pyWords": 12,
+        "tsWords": 12,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t05_nop.asm",
+        "pythonExit": 0,
+        "pyWords": 8,
+        "tsWords": 8,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t06_write_then_read.asm",
+        "pythonExit": 0,
+        "pyWords": 7,
+        "tsWords": 7,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t07_same_reg_both_ports.asm",
+        "pythonExit": 0,
+        "pyWords": 8,
+        "tsWords": 8,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t08_rd_eq_rs1_eq_rs2.asm",
+        "pythonExit": 0,
+        "pyWords": 8,
+        "tsWords": 8,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t09_uninit_dmem.asm",
+        "pythonExit": 0,
+        "pyWords": 11,
+        "tsWords": 11,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t10_store_load.asm",
+        "pythonExit": 0,
+        "pyWords": 12,
+        "tsWords": 12,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t11_addr_is_contents.asm",
+        "pythonExit": 0,
+        "pyWords": 7,
+        "tsWords": 7,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t12_st_self.asm",
+        "pythonExit": 0,
+        "pyWords": 7,
+        "tsWords": 7,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t13_walking_ones.asm",
+        "pythonExit": 0,
+        "pyWords": 22,
+        "tsWords": 22,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t14_ld_keeps_flags.asm",
+        "pythonExit": 0,
+        "pyWords": 11,
+        "tsWords": 11,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t15_add_carry.asm",
+        "pythonExit": 0,
+        "pyWords": 10,
+        "tsWords": 10,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t16_sub_borrow.asm",
+        "pythonExit": 0,
+        "pyWords": 9,
+        "tsWords": 9,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t17_overflow.asm",
+        "pythonExit": 0,
+        "pyWords": 13,
+        "tsWords": 13,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t18_logic_flags.asm",
+        "pythonExit": 0,
+        "pyWords": 11,
+        "tsWords": 11,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t19_shift_carry.asm",
+        "pythonExit": 0,
+        "pyWords": 10,
+        "tsWords": 10,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t20_shr_logical.asm",
+        "pythonExit": 0,
+        "pyWords": 6,
+        "tsWords": 6,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t21_cmp_no_write.asm",
+        "pythonExit": 0,
+        "pyWords": 8,
+        "tsWords": 8,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t22_asr.asm",
+        "pythonExit": 0,
+        "pyWords": 14,
+        "tsWords": 14,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t23_jmp.asm",
+        "pythonExit": 0,
+        "pyWords": 13,
+        "tsWords": 13,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t24_branches_taken.asm",
+        "pythonExit": 0,
+        "pyWords": 29,
+        "tsWords": 29,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t25_branches_not_taken.asm",
+        "pythonExit": 0,
+        "pyWords": 33,
+        "tsWords": 33,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t26_branch_self.asm",
+        "pythonExit": 0,
+        "pyWords": 8,
+        "tsWords": 8,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t27_branch_keeps_flags.asm",
+        "pythonExit": 0,
+        "pyWords": 17,
+        "tsWords": 17,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t28_unsigned_order.asm",
+        "pythonExit": 0,
+        "pyWords": 19,
+        "tsWords": 19,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t29_signed_order.asm",
+        "pythonExit": 0,
+        "pyWords": 32,
+        "tsWords": 32,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t30_loop_256.asm",
+        "pythonExit": 0,
+        "pyWords": 8,
+        "tsWords": 8,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t31_leds_switches.asm",
+        "pythonExit": 0,
+        "pyWords": 8,
+        "tsWords": 8,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t32_unmapped_ports.asm",
+        "pythonExit": 0,
+        "pyWords": 8,
+        "tsWords": 8,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t33_io_vs_dmem.asm",
+        "pythonExit": 0,
+        "pyWords": 13,
+        "tsWords": 13,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t34_slow_echo.asm",
+        "pythonExit": 0,
+        "pyWords": 13,
+        "tsWords": 13,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t35_io_keeps_flags.asm",
+        "pythonExit": 0,
+        "pyWords": 10,
+        "tsWords": 10,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t36_multiply.asm",
+        "pythonExit": 0,
+        "pyWords": 12,
+        "tsWords": 12,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t37_popcount.asm",
+        "pythonExit": 0,
+        "pyWords": 11,
+        "tsWords": 11,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t38_bubble_sort.asm",
+        "pythonExit": 0,
+        "pyWords": 46,
+        "tsWords": 46,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t39_max_min.asm",
+        "pythonExit": 0,
+        "pyWords": 36,
+        "tsWords": 36,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/extended/ext_t40_uart_tx_polled.asm",
+        "pythonExit": 0,
+        "pyWords": 17,
+        "tsWords": 17,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/conformance/sample01_multiply.asm",
+        "pythonExit": 0,
+        "pyWords": 12,
+        "tsWords": 12,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      },
+      {
+        "file": "tests/conformance/sample02_popcount.asm",
+        "pythonExit": 0,
+        "pyWords": 11,
+        "tsWords": 11,
+        "mismatches": 0,
+        "listingMismatches": 0,
+        "first": null
+      }
+    ],
+    "filesCompared": 57,
+    "filesMatch": 57,
+    "wordsCompared": 862,
+    "wordMismatches": 0,
+    "listingLinesCompared": 862,
+    "listingMismatches": 0,
+    "errorCases": [
+      {
+        "name": "unknown mnemonic",
+        "python": "line 2: unknown mnemonic 'FOO'",
+        "ts": "line 2: unknown mnemonic 'FOO'",
+        "match": true
+      },
+      {
+        "name": "bad register",
+        "python": "line 1: expected a register (R0..R7), got 'R8'",
+        "ts": "line 1: expected a register (R0..R7), got 'R8'",
+        "match": true
+      },
+      {
+        "name": "imm too large",
+        "python": "line 1: value 256 does not fit in 8 bits",
+        "ts": "line 1: value 256 does not fit in 8 bits",
+        "match": true
+      },
+      {
+        "name": "negative imm",
+        "python": "line 1: value -1 does not fit in 8 bits",
+        "ts": "line 1: value -1 does not fit in 8 bits",
+        "match": true
+      },
+      {
+        "name": "label in LDI (not allowed)",
+        "python": "line 1: expected a number or label, got 'X'",
+        "ts": "line 1: expected a number or label, got 'X'",
+        "match": true
+      },
+      {
+        "name": "undefined label",
+        "python": "line 1: expected a number or label, got 'NOWHERE'",
+        "ts": "line 1: expected a number or label, got 'NOWHERE'",
+        "match": true
+      },
+      {
+        "name": "redefined label",
+        "python": "line 2: label 'A' redefined",
+        "ts": "line 2: label 'A' redefined",
+        "match": true
+      },
+      {
+        "name": "LD without brackets",
+        "python": "line 1: LD expects the address operand in [Rn] form",
+        "ts": "line 1: LD expects the address operand in [Rn] form",
+        "match": true
+      },
+      {
+        "name": "ST wrong order",
+        "python": "line 1: ST expects the address operand in [Rn] form",
+        "ts": "line 1: ST expects the address operand in [Rn] form",
+        "match": true
+      },
+      {
+        "name": "operand count",
+        "python": "line 1: ADD expects rd, rs1, rs2",
+        "ts": "line 1: ADD expects rd, rs1, rs2",
+        "match": true
+      },
+      {
+        "name": "MOV operand count",
+        "python": "line 1: MOV expects rd, rs",
+        "ts": "line 1: MOV expects rd, rs",
+        "match": true
+      },
+      {
+        "name": "NOT operand count",
+        "python": "line 1: NOT expects rd, rs, rmask (rmask must hold 0xFF)",
+        "ts": "line 1: NOT expects rd, rs, rmask (rmask must hold 0xFF)",
+        "match": true
+      },
+      {
+        "name": "decimal leading zero",
+        "python": "line 1: expected a number or label, got '010'",
+        "ts": "line 1: expected a number or label, got '010'",
+        "match": true
+      },
+      {
+        "name": "underscore number ok + port too large",
+        "python": "line 2: value 256 does not fit in 8 bits",
+        "ts": "line 2: value 256 does not fit in 8 bits",
+        "match": true
+      },
+      {
+        "name": "branch target too large",
+        "python": "line 1: value 512 does not fit in 9 bits",
+        "ts": "line 1: value 512 does not fit in 9 bits",
+        "match": true
+      },
+      {
+        "name": "empty operand",
+        "python": "line 1: expected a number or label, got ''",
+        "ts": "line 1: expected a number or label, got ''",
+        "match": true
+      },
+      {
+        "name": "bracket junk",
+        "python": "line 1: expected a register (R0..R7), got 'R2]'",
+        "ts": "line 1: expected a register (R0..R7), got 'R2]'",
+        "match": true
+      },
+      {
+        "name": "CRLF + comment-only + label-only lines",
+        "python": "line 5: expected a register (R0..R7), got 'r9'",
+        "ts": "line 5: expected a register (R0..R7), got 'r9'",
+        "match": true
+      }
+    ],
+    "errorCasesMatch": 18,
+    "pass": true
+  },
+  "instruction": {
+    "programs": [
+      {
+        "file": "examples/01_nop_hlt.asm",
+        "group": "main",
+        "goldLines": 4,
+        "modelLines": 4,
+        "halted": true,
+        "cycles": 24,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/02_ldi_demo.asm",
+        "group": "main",
+        "goldLines": 10,
+        "modelLines": 10,
+        "halted": true,
+        "cycles": 48,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/03_addition.asm",
+        "group": "main",
+        "goldLines": 10,
+        "modelLines": 10,
+        "halted": true,
+        "cycles": 48,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/04_subtraction.asm",
+        "group": "main",
+        "goldLines": 7,
+        "modelLines": 7,
+        "halted": true,
+        "cycles": 36,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/05_alu_logic.asm",
+        "group": "main",
+        "goldLines": 10,
+        "modelLines": 10,
+        "halted": true,
+        "cycles": 48,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/06_memory_rw.asm",
+        "group": "main",
+        "goldLines": 10,
+        "modelLines": 10,
+        "halted": true,
+        "cycles": 51,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/07_branching.asm",
+        "group": "main",
+        "goldLines": 8,
+        "modelLines": 8,
+        "halted": true,
+        "cycles": 40,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/08_loop.asm",
+        "group": "main",
+        "goldLines": 51,
+        "modelLines": 51,
+        "halted": true,
+        "cycles": 212,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/09_uart_transmit.asm",
+        "group": "supplementary",
+        "goldLines": 25,
+        "modelLines": 25,
+        "halted": true,
+        "cycles": 108,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/10_uart_receive.asm",
+        "group": "supplementary",
+        "goldLines": 3000,
+        "modelLines": 3000,
+        "halted": false,
+        "cycles": 12005,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/11_uart_echo.asm",
+        "group": "supplementary",
+        "goldLines": 3000,
+        "modelLines": 3000,
+        "halted": false,
+        "cycles": 12005,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/12_uart_full_duplex.asm",
+        "group": "supplementary",
+        "goldLines": 3000,
+        "modelLines": 3000,
+        "halted": false,
+        "cycles": 12005,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/13_io_handshake.asm",
+        "group": "main",
+        "goldLines": 9,
+        "modelLines": 9,
+        "halted": true,
+        "cycles": 60,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/14_bubble_sort.asm",
+        "group": "main",
+        "goldLines": 478,
+        "modelLines": 478,
+        "halted": true,
+        "cycles": 1990,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "examples/15_popcount.asm",
+        "group": "main",
+        "goldLines": 44,
+        "modelLines": 44,
+        "halted": true,
+        "cycles": 184,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t01_ldi_each_reg.asm",
+        "group": "main",
+        "goldLines": 11,
+        "modelLines": 11,
+        "halted": true,
+        "cycles": 52,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t02_ldi_boundaries.asm",
+        "group": "main",
+        "goldLines": 8,
+        "modelLines": 8,
+        "halted": true,
+        "cycles": 40,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t03_mov_all_pairs.asm",
+        "group": "main",
+        "goldLines": 73,
+        "modelLines": 73,
+        "halted": true,
+        "cycles": 300,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t04_ldi_keeps_flags.asm",
+        "group": "main",
+        "goldLines": 10,
+        "modelLines": 10,
+        "halted": true,
+        "cycles": 48,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t05_nop.asm",
+        "group": "main",
+        "goldLines": 8,
+        "modelLines": 8,
+        "halted": true,
+        "cycles": 40,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t06_write_then_read.asm",
+        "group": "main",
+        "goldLines": 7,
+        "modelLines": 7,
+        "halted": true,
+        "cycles": 36,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t07_same_reg_both_ports.asm",
+        "group": "main",
+        "goldLines": 8,
+        "modelLines": 8,
+        "halted": true,
+        "cycles": 40,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t08_rd_eq_rs1_eq_rs2.asm",
+        "group": "main",
+        "goldLines": 8,
+        "modelLines": 8,
+        "halted": true,
+        "cycles": 40,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t09_uninit_dmem.asm",
+        "group": "main",
+        "goldLines": 1031,
+        "modelLines": 1031,
+        "halted": true,
+        "cycles": 4389,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t10_store_load.asm",
+        "group": "main",
+        "goldLines": 12,
+        "modelLines": 12,
+        "halted": true,
+        "cycles": 59,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t11_addr_is_contents.asm",
+        "group": "main",
+        "goldLines": 7,
+        "modelLines": 7,
+        "halted": true,
+        "cycles": 38,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t12_st_self.asm",
+        "group": "main",
+        "goldLines": 7,
+        "modelLines": 7,
+        "halted": true,
+        "cycles": 38,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t13_walking_ones.asm",
+        "group": "main",
+        "goldLines": 3143,
+        "modelLines": 3143,
+        "halted": true,
+        "cycles": 12836,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t14_ld_keeps_flags.asm",
+        "group": "main",
+        "goldLines": 10,
+        "modelLines": 10,
+        "halted": true,
+        "cycles": 49,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t15_add_carry.asm",
+        "group": "main",
+        "goldLines": 10,
+        "modelLines": 10,
+        "halted": true,
+        "cycles": 48,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t16_sub_borrow.asm",
+        "group": "main",
+        "goldLines": 9,
+        "modelLines": 9,
+        "halted": true,
+        "cycles": 44,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t17_overflow.asm",
+        "group": "main",
+        "goldLines": 13,
+        "modelLines": 13,
+        "halted": true,
+        "cycles": 60,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t18_logic_flags.asm",
+        "group": "main",
+        "goldLines": 11,
+        "modelLines": 11,
+        "halted": true,
+        "cycles": 52,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t19_shift_carry.asm",
+        "group": "main",
+        "goldLines": 10,
+        "modelLines": 10,
+        "halted": true,
+        "cycles": 48,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t20_shr_logical.asm",
+        "group": "main",
+        "goldLines": 6,
+        "modelLines": 6,
+        "halted": true,
+        "cycles": 32,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t21_cmp_no_write.asm",
+        "group": "main",
+        "goldLines": 8,
+        "modelLines": 8,
+        "halted": true,
+        "cycles": 40,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t22_asr.asm",
+        "group": "main",
+        "goldLines": 14,
+        "modelLines": 14,
+        "halted": true,
+        "cycles": 64,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t23_jmp.asm",
+        "group": "main",
+        "goldLines": 17,
+        "modelLines": 17,
+        "halted": true,
+        "cycles": 76,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t24_branches_taken.asm",
+        "group": "main",
+        "goldLines": 21,
+        "modelLines": 21,
+        "halted": true,
+        "cycles": 92,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t25_branches_not_taken.asm",
+        "group": "main",
+        "goldLines": 31,
+        "modelLines": 31,
+        "halted": true,
+        "cycles": 132,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t26_branch_self.asm",
+        "group": "main",
+        "goldLines": 8,
+        "modelLines": 8,
+        "halted": true,
+        "cycles": 40,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t27_branch_keeps_flags.asm",
+        "group": "main",
+        "goldLines": 12,
+        "modelLines": 12,
+        "halted": true,
+        "cycles": 56,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t28_unsigned_order.asm",
+        "group": "main",
+        "goldLines": 17,
+        "modelLines": 17,
+        "halted": true,
+        "cycles": 76,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t29_signed_order.asm",
+        "group": "main",
+        "goldLines": 23,
+        "modelLines": 23,
+        "halted": true,
+        "cycles": 100,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t30_loop_256.asm",
+        "group": "main",
+        "goldLines": 773,
+        "modelLines": 773,
+        "halted": true,
+        "cycles": 3100,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t31_leds_switches.asm",
+        "group": "main",
+        "goldLines": 8,
+        "modelLines": 8,
+        "halted": true,
+        "cycles": 40,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t32_unmapped_ports.asm",
+        "group": "main",
+        "goldLines": 8,
+        "modelLines": 8,
+        "halted": true,
+        "cycles": 40,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t33_io_vs_dmem.asm",
+        "group": "main",
+        "goldLines": 13,
+        "modelLines": 13,
+        "halted": true,
+        "cycles": 69,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t34_slow_echo.asm",
+        "group": "main",
+        "goldLines": 79,
+        "modelLines": 79,
+        "halted": true,
+        "cycles": 424,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t35_io_keeps_flags.asm",
+        "group": "main",
+        "goldLines": 8,
+        "modelLines": 8,
+        "halted": true,
+        "cycles": 44,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t36_multiply.asm",
+        "group": "main",
+        "goldLines": 124,
+        "modelLines": 124,
+        "halted": true,
+        "cycles": 504,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t37_popcount.asm",
+        "group": "main",
+        "goldLines": 43,
+        "modelLines": 43,
+        "halted": true,
+        "cycles": 180,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t38_bubble_sort.asm",
+        "group": "main",
+        "goldLines": 478,
+        "modelLines": 478,
+        "halted": true,
+        "cycles": 1990,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t39_max_min.asm",
+        "group": "main",
+        "goldLines": 78,
+        "modelLines": 78,
+        "halted": true,
+        "cycles": 328,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/extended/ext_t40_uart_tx_polled.asm",
+        "group": "main",
+        "goldLines": 17,
+        "modelLines": 17,
+        "halted": true,
+        "cycles": 76,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/conformance/sample01_multiply.asm",
+        "group": "main",
+        "goldLines": 51,
+        "modelLines": 51,
+        "halted": true,
+        "cycles": 212,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      },
+      {
+        "file": "tests/conformance/sample02_popcount.asm",
+        "group": "main",
+        "goldLines": 44,
+        "modelLines": 44,
+        "halted": true,
+        "cycles": 184,
+        "mismatches": 0,
+        "first": null,
+        "pass": true
+      }
+    ],
+    "mainCompared": 53,
+    "mainMatch": 53,
+    "suppCompared": 4,
+    "suppMatch": 4,
+    "linesCompared": 15943,
+    "lineMismatches": 0,
+    "excluded": [
+      {
+        "file": "examples/09_uart_transmit.asm",
+        "why": "written for the real UART (@periph uart): polls TX_BUSY / RX_VALID and needs received bytes"
+      },
+      {
+        "file": "examples/10_uart_receive.asm",
+        "why": "written for the real UART (@periph uart): polls TX_BUSY / RX_VALID and needs received bytes"
+      },
+      {
+        "file": "examples/11_uart_echo.asm",
+        "why": "written for the real UART (@periph uart): polls TX_BUSY / RX_VALID and needs received bytes"
+      },
+      {
+        "file": "examples/12_uart_full_duplex.asm",
+        "why": "written for the real UART (@periph uart): polls TX_BUSY / RX_VALID and needs received bytes"
+      }
+    ],
+    "pass": true
+  },
+  "cycle": {
+    "programs": [
+      {
+        "program": "08_loop",
+        "periph": "reference",
+        "clockHz": 100000000,
+        "baudSel": 7,
+        "switches": 0,
+        "buttons": 0,
+        "vcdSamples": 212,
+        "cyclesCompared": 212,
+        "cyclesWithMismatch": 0,
+        "fieldsCompared": 15900,
+        "fieldMismatches": 0,
+        "firstMismatch": null,
+        "perField": {
+          "rst": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "st": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "nst": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "pc": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "ir": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "opcode": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "r0": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "r1": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "r2": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "r3": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "r4": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "r5": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "r6": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "r7": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "flags": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "pc_en": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "pc_load": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rf_we": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "mem_we": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "flags_we": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "io_rd": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "io_wr": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "io_ready": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "wb_sel": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "ra1": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "ra2": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rd1": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rd2": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rd": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "wd": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "alu_res": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "aluf": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "mem_addr": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "mem_rdata": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "mem_wdata": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "io_port": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "io_wdata": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "io_rdata": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "periph_rd": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "periph_wr": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "periph_ready": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "periph_rdata": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "retire": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "halted": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "leds": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "seg_value": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "seg_enable": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "retire_pc": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "retire_ir": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "retire_rf_we": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "retire_rf_addr": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "retire_rf_data": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "retire_mem_we": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "retire_mem_addr": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "retire_mem_data": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "retire_flags": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "txd": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rxd": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "tx_busy": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rx_valid": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rx_data": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rx_overrun": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rx_ferr": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "tx_state": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rx_state": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "tick16": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "baud_tick": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "tx_start": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "tx_done": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "tx_shift_reg": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "bit_counter": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rx_busy": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rx_sample_tick": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rx_shift_reg": {
+            "compared": 212,
+            "mismatches": 0
+          },
+          "rx_bit_counter": {
+            "compared": 212,
+            "mismatches": 0
+          }
+        },
+        "missingProbes": [],
+        "dutTraceLines": 51,
+        "modelTraceLines": 51,
+        "traceMismatches": 0,
+        "traceFirst": null,
+        "rtlSummary": {
+          "cycles": 212,
+          "retired": 51,
+          "halted": 1,
+          "stall": 0,
+          "leds": 91,
+          "seg": 0
+        },
+        "modelFinal": {
+          "cycles": 212,
+          "retired": 51,
+          "stall_cycles": 0,
+          "leds": 91,
+          "seg_value": 0,
+          "uartTx": []
+        },
+        "summaryMatch": true,
+        "notes": [],
+        "pass": true
+      },
+      {
+        "program": "13_io_handshake",
+        "periph": "reference",
+        "clockHz": 100000000,
+        "baudSel": 7,
+        "switches": 0,
+        "buttons": 0,
+        "vcdSamples": 60,
+        "cyclesCompared": 60,
+        "cyclesWithMismatch": 0,
+        "fieldsCompared": 4500,
+        "fieldMismatches": 0,
+        "firstMismatch": null,
+        "perField": {
+          "rst": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "st": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "nst": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "pc": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "ir": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "opcode": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "r0": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "r1": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "r2": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "r3": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "r4": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "r5": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "r6": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "r7": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "flags": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "pc_en": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "pc_load": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rf_we": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "mem_we": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "flags_we": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "io_rd": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "io_wr": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "io_ready": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "wb_sel": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "ra1": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "ra2": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rd1": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rd2": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rd": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "wd": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "alu_res": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "aluf": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "mem_addr": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "mem_rdata": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "mem_wdata": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "io_port": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "io_wdata": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "io_rdata": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "periph_rd": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "periph_wr": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "periph_ready": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "periph_rdata": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "retire": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "halted": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "leds": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "seg_value": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "seg_enable": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "retire_pc": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "retire_ir": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "retire_rf_we": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "retire_rf_addr": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "retire_rf_data": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "retire_mem_we": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "retire_mem_addr": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "retire_mem_data": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "retire_flags": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "txd": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rxd": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "tx_busy": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rx_valid": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rx_data": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rx_overrun": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rx_ferr": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "tx_state": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rx_state": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "tick16": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "baud_tick": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "tx_start": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "tx_done": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "tx_shift_reg": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "bit_counter": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rx_busy": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rx_sample_tick": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rx_shift_reg": {
+            "compared": 60,
+            "mismatches": 0
+          },
+          "rx_bit_counter": {
+            "compared": 60,
+            "mismatches": 0
+          }
+        },
+        "missingProbes": [],
+        "dutTraceLines": 9,
+        "modelTraceLines": 9,
+        "traceMismatches": 0,
+        "traceFirst": null,
+        "rtlSummary": {
+          "cycles": 60,
+          "retired": 9,
+          "halted": 1,
+          "stall": 16,
+          "leds": 51,
+          "seg": 0
+        },
+        "modelFinal": {
+          "cycles": 60,
+          "retired": 9,
+          "stall_cycles": 16,
+          "leds": 51,
+          "seg_value": 0,
+          "uartTx": []
+        },
+        "summaryMatch": true,
+        "notes": [],
+        "pass": true
+      },
+      {
+        "program": "11_uart_echo",
+        "periph": "uart",
+        "clockHz": 1843200,
+        "baudSel": 7,
+        "switches": 0,
+        "buttons": 0,
+        "vcdSamples": 1380,
+        "cyclesCompared": 1380,
+        "cyclesWithMismatch": 0,
+        "fieldsCompared": 103500,
+        "fieldMismatches": 0,
+        "firstMismatch": null,
+        "perField": {
+          "rst": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "st": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "nst": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "pc": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "ir": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "opcode": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "r0": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "r1": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "r2": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "r3": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "r4": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "r5": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "r6": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "r7": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "flags": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "pc_en": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "pc_load": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rf_we": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "mem_we": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "flags_we": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "io_rd": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "io_wr": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "io_ready": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "wb_sel": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "ra1": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "ra2": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rd1": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rd2": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rd": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "wd": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "alu_res": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "aluf": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "mem_addr": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "mem_rdata": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "mem_wdata": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "io_port": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "io_wdata": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "io_rdata": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "periph_rd": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "periph_wr": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "periph_ready": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "periph_rdata": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "retire": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "halted": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "leds": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "seg_value": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "seg_enable": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "retire_pc": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "retire_ir": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "retire_rf_we": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "retire_rf_addr": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "retire_rf_data": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "retire_mem_we": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "retire_mem_addr": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "retire_mem_data": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "retire_flags": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "txd": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rxd": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "tx_busy": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rx_valid": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rx_data": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rx_overrun": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rx_ferr": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "tx_state": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rx_state": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "tick16": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "baud_tick": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "tx_start": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "tx_done": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "tx_shift_reg": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "bit_counter": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rx_busy": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rx_sample_tick": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rx_shift_reg": {
+            "compared": 1380,
+            "mismatches": 0
+          },
+          "rx_bit_counter": {
+            "compared": 1380,
+            "mismatches": 0
+          }
+        },
+        "missingProbes": [],
+        "dutTraceLines": 343,
+        "modelTraceLines": 343,
+        "traceMismatches": 0,
+        "traceFirst": null,
+        "rtlSummary": {
+          "cycles": 1380,
+          "retired": 343,
+          "halted": 1,
+          "stall": 0,
+          "leds": 0,
+          "seg": 0
+        },
+        "modelFinal": {
+          "cycles": 1380,
+          "retired": 343,
+          "stall_cycles": 0,
+          "leds": 0,
+          "seg_value": 0,
+          "uartTx": [
+            72,
+            105,
+            33
+          ]
+        },
+        "summaryMatch": true,
+        "notes": [
+          "rx stimulus: rx_stim.txt is not in the recorded results; reconstructed from the @rx header (200:48,600:69,1000:21) as the backend generates it; verified through the rxd comparison"
+        ],
+        "pass": true
+      }
+    ],
+    "negativeControls": [
+      {
+        "program": "08_loop",
+        "perturbation": "switches = 0x5A instead of 0x00",
+        "detected": true,
+        "cyclesWithMismatch": 45,
+        "firstMismatch": {
+          "cycle": 12,
+          "fields": [
+            "io_rdata: rtl=0 model=90"
+          ]
+        },
+        "traceMismatches": 0
+      },
+      {
+        "program": "13_io_handshake",
+        "perturbation": "real UART subsystem instead of sim/peripherals.v",
+        "detected": true,
+        "cyclesWithMismatch": 1,
+        "firstMismatch": {
+          "cycle": 58,
+          "fields": [
+            "tick16: rtl=0 model=1"
+          ]
+        },
+        "traceMismatches": 0
+      },
+      {
+        "program": "11_uart_echo",
+        "perturbation": "no RX stimulus",
+        "detected": true,
+        "cyclesWithMismatch": 1180,
+        "firstMismatch": {
+          "cycle": 201,
+          "fields": [
+            "rxd: rtl=0 model=1"
+          ]
+        },
+        "traceMismatches": 254
+      }
+    ],
+    "pass": true,
+    "negativeControlsPass": true
+  },
+  "programs": {
+    "files": 15,
+    "embedded": 15,
+    "identical": 15,
+    "differing": [],
+    "pass": true
+  }
+}

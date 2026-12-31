@@ -1,0 +1,48 @@
+
+TEST                               RESULT
+--------------------------------------------------------
+sample01_multiply                  PASS
+sample02_popcount                  PASS
+ext_t01_ldi_each_reg               PASS
+ext_t02_ldi_boundaries             PASS
+ext_t03_mov_all_pairs              PASS
+ext_t04_ldi_keeps_flags            PASS
+ext_t05_nop                        PASS
+ext_t06_write_then_read            PASS
+ext_t07_same_reg_both_ports        PASS
+ext_t08_rd_eq_rs1_eq_rs2           PASS
+ext_t09_uninit_dmem                PASS
+ext_t10_store_load                 PASS
+ext_t11_addr_is_contents           PASS
+ext_t12_st_self                    PASS
+ext_t13_walking_ones               PASS
+ext_t14_ld_keeps_flags             PASS
+ext_t15_add_carry                  PASS
+ext_t16_sub_borrow                 PASS
+ext_t17_overflow                   PASS
+ext_t18_logic_flags                PASS
+ext_t19_shift_carry                PASS
+ext_t20_shr_logical                PASS
+ext_t21_cmp_no_write               PASS
+ext_t22_asr                        PASS
+ext_t23_jmp                        PASS
+ext_t24_branches_taken             PASS
+ext_t25_branches_not_taken         PASS
+ext_t26_branch_self                PASS
+ext_t27_branch_keeps_flags         PASS
+ext_t28_unsigned_order             PASS
+ext_t29_signed_order               PASS
+ext_t30_loop_256                   PASS
+ext_t31_leds_switches              PASS
+ext_t32_unmapped_ports             PASS
+ext_t33_io_vs_dmem                 PASS
+ext_t34_slow_echo                  PASS
+ext_t35_io_keeps_flags             PASS
+ext_t36_multiply                   PASS
+ext_t37_popcount                   PASS
+ext_t38_bubble_sort                PASS
+ext_t39_max_min                    PASS
+ext_t40_uart_tx_polled             PASS
+--------------------------------------------------------
+42 / 42 passed   (4.6 s)
+

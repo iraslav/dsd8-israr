@@ -1,0 +1,196 @@
+DSD-8 TypeScript model validation (tools/validate_model.mjs)
+generated 2026-12-04T21:53:11.898Z   node v24.22.3   python 3.14.2   esbuild 0.21.5
+Model: frontend/src/lib/dsd8/{assembler,cpu}.ts -- an educational model of the RTL, not the RTL.
+Reference evidence: tools/dsd8asm.py, tools/dsd8sim.py (re-executed here) and
+results/examples/*/wave.vcd (recorded Icarus Verilog run, 2026-12-01; not re-simulated here).
+
+==================================================================
+(a) Assembler: TS port vs python tools/dsd8asm.py
+==================================================================
+  ok   examples/01_nop_hlt.asm                          4 words
+  ok   examples/02_ldi_demo.asm                        10 words
+  ok   examples/03_addition.asm                        10 words
+  ok   examples/04_subtraction.asm                      7 words
+  ok   examples/05_alu_logic.asm                       10 words
+  ok   examples/06_memory_rw.asm                       10 words
+  ok   examples/07_branching.asm                       12 words
+  ok   examples/08_loop.asm                            12 words
+  ok   examples/09_uart_transmit.asm                   25 words
+  ok   examples/10_uart_receive.asm                    14 words
+  ok   examples/11_uart_echo.asm                       17 words
+  ok   examples/12_uart_full_duplex.asm                23 words
+  ok   examples/13_io_handshake.asm                     9 words
+  ok   examples/14_bubble_sort.asm                     46 words
+  ok   examples/15_popcount.asm                        11 words
+  ok   tests/extended/ext_t01_ldi_each_reg.asm         11 words
+  ok   tests/extended/ext_t02_ldi_boundaries.asm        8 words
+  ok   tests/extended/ext_t03_mov_all_pairs.asm        73 words
+  ok   tests/extended/ext_t04_ldi_keeps_flags.asm      12 words
+  ok   tests/extended/ext_t05_nop.asm                   8 words
+  ok   tests/extended/ext_t06_write_then_read.asm       7 words
+  ok   tests/extended/ext_t07_same_reg_both_ports.asm   8 words
+  ok   tests/extended/ext_t08_rd_eq_rs1_eq_rs2.asm      8 words
+  ok   tests/extended/ext_t09_uninit_dmem.asm          11 words
+  ok   tests/extended/ext_t10_store_load.asm           12 words
+  ok   tests/extended/ext_t11_addr_is_contents.asm      7 words
+  ok   tests/extended/ext_t12_st_self.asm               7 words
+  ok   tests/extended/ext_t13_walking_ones.asm         22 words
+  ok   tests/extended/ext_t14_ld_keeps_flags.asm       11 words
+  ok   tests/extended/ext_t15_add_carry.asm            10 words
+  ok   tests/extended/ext_t16_sub_borrow.asm            9 words
+  ok   tests/extended/ext_t17_overflow.asm             13 words
+  ok   tests/extended/ext_t18_logic_flags.asm          11 words
+  ok   tests/extended/ext_t19_shift_carry.asm          10 words
+  ok   tests/extended/ext_t20_shr_logical.asm           6 words
+  ok   tests/extended/ext_t21_cmp_no_write.asm          8 words
+  ok   tests/extended/ext_t22_asr.asm                  14 words
+  ok   tests/extended/ext_t23_jmp.asm                  13 words
+  ok   tests/extended/ext_t24_branches_taken.asm       29 words
+  ok   tests/extended/ext_t25_branches_not_taken.asm   33 words
+  ok   tests/extended/ext_t26_branch_self.asm           8 words
+  ok   tests/extended/ext_t27_branch_keeps_flags.asm   17 words
+  ok   tests/extended/ext_t28_unsigned_order.asm       19 words
+  ok   tests/extended/ext_t29_signed_order.asm         32 words
+  ok   tests/extended/ext_t30_loop_256.asm              8 words
+  ok   tests/extended/ext_t31_leds_switches.asm         8 words
+  ok   tests/extended/ext_t32_unmapped_ports.asm        8 words
+  ok   tests/extended/ext_t33_io_vs_dmem.asm           13 words
+  ok   tests/extended/ext_t34_slow_echo.asm            13 words
+  ok   tests/extended/ext_t35_io_keeps_flags.asm       10 words
+  ok   tests/extended/ext_t36_multiply.asm             12 words
+  ok   tests/extended/ext_t37_popcount.asm             11 words
+  ok   tests/extended/ext_t38_bubble_sort.asm          46 words
+  ok   tests/extended/ext_t39_max_min.asm              36 words
+  ok   tests/extended/ext_t40_uart_tx_polled.asm       17 words
+  ok   tests/conformance/sample01_multiply.asm         12 words
+  ok   tests/conformance/sample02_popcount.asm         11 words
+  files: 57/57 identical; words compared 862, mismatches 0; listing lines compared 862, mismatches 0
+  ok   error case "unknown mnemonic": python="line 2: unknown mnemonic 'FOO'" ts="line 2: unknown mnemonic 'FOO'"
+  ok   error case "bad register": python="line 1: expected a register (R0..R7), got 'R8'" ts="line 1: expected a register (R0..R7), got 'R8'"
+  ok   error case "imm too large": python="line 1: value 256 does not fit in 8 bits" ts="line 1: value 256 does not fit in 8 bits"
+  ok   error case "negative imm": python="line 1: value -1 does not fit in 8 bits" ts="line 1: value -1 does not fit in 8 bits"
+  ok   error case "label in LDI (not allowed)": python="line 1: expected a number or label, got 'X'" ts="line 1: expected a number or label, got 'X'"
+  ok   error case "undefined label": python="line 1: expected a number or label, got 'NOWHERE'" ts="line 1: expected a number or label, got 'NOWHERE'"
+  ok   error case "redefined label": python="line 2: label 'A' redefined" ts="line 2: label 'A' redefined"
+  ok   error case "LD without brackets": python="line 1: LD expects the address operand in [Rn] form" ts="line 1: LD expects the address operand in [Rn] form"
+  ok   error case "ST wrong order": python="line 1: ST expects the address operand in [Rn] form" ts="line 1: ST expects the address operand in [Rn] form"
+  ok   error case "operand count": python="line 1: ADD expects rd, rs1, rs2" ts="line 1: ADD expects rd, rs1, rs2"
+  ok   error case "MOV operand count": python="line 1: MOV expects rd, rs" ts="line 1: MOV expects rd, rs"
+  ok   error case "NOT operand count": python="line 1: NOT expects rd, rs, rmask (rmask must hold 0xFF)" ts="line 1: NOT expects rd, rs, rmask (rmask must hold 0xFF)"
+  ok   error case "decimal leading zero": python="line 1: expected a number or label, got '010'" ts="line 1: expected a number or label, got '010'"
+  ok   error case "underscore number ok + port too large": python="line 2: value 256 does not fit in 8 bits" ts="line 2: value 256 does not fit in 8 bits"
+  ok   error case "branch target too large": python="line 1: value 512 does not fit in 9 bits" ts="line 1: value 512 does not fit in 9 bits"
+  ok   error case "empty operand": python="line 1: expected a number or label, got ''" ts="line 1: expected a number or label, got ''"
+  ok   error case "bracket junk": python="line 1: expected a register (R0..R7), got 'R2]'" ts="line 1: expected a register (R0..R7), got 'R2]'"
+  ok   error case "CRLF + comment-only + label-only lines": python="line 5: expected a register (R0..R7), got 'r9'" ts="line 5: expected a register (R0..R7), got 'r9'"
+  error cases: 18/18 identical
+  RESULT (a): PASS
+
+==================================================================
+(b) Instruction level: TS model retire trace vs python tools/dsd8sim.py --trace
+==================================================================
+  The model runs with the reference peripherals (sim/peripherals.v), the setting of the
+  conformance harness. Programs that depend on real UART or timer behaviour are excluded from
+  the main comparison (audit 3.6 items 1-3: dsd8sim models tx_busy=0, an empty RX queue and a
+  timer that never counts). They are still compared in a supplementary run where the model
+  also uses the reference peripherals, i.e. the same UART-never-busy / RX-empty behaviour.
+  ok   [main] examples/01_nop_hlt.asm                            4 trace lines
+  ok   [main] examples/02_ldi_demo.asm                          10 trace lines
+  ok   [main] examples/03_addition.asm                          10 trace lines
+  ok   [main] examples/04_subtraction.asm                        7 trace lines
+  ok   [main] examples/05_alu_logic.asm                         10 trace lines
+  ok   [main] examples/06_memory_rw.asm                         10 trace lines
+  ok   [main] examples/07_branching.asm                          8 trace lines
+  ok   [main] examples/08_loop.asm                              51 trace lines
+  ok   [supp] examples/09_uart_transmit.asm                     25 trace lines
+  ok   [supp] examples/10_uart_receive.asm                    3000 trace lines (no HLT, compared up to the instruction limit)
+  ok   [supp] examples/11_uart_echo.asm                       3000 trace lines (no HLT, compared up to the instruction limit)
+  ok   [supp] examples/12_uart_full_duplex.asm                3000 trace lines (no HLT, compared up to the instruction limit)
+  ok   [main] examples/13_io_handshake.asm                       9 trace lines
+  ok   [main] examples/14_bubble_sort.asm                      478 trace lines
+  ok   [main] examples/15_popcount.asm                          44 trace lines
+  ok   [main] tests/extended/ext_t01_ldi_each_reg.asm           11 trace lines
+  ok   [main] tests/extended/ext_t02_ldi_boundaries.asm          8 trace lines
+  ok   [main] tests/extended/ext_t03_mov_all_pairs.asm          73 trace lines
+  ok   [main] tests/extended/ext_t04_ldi_keeps_flags.asm        10 trace lines
+  ok   [main] tests/extended/ext_t05_nop.asm                     8 trace lines
+  ok   [main] tests/extended/ext_t06_write_then_read.asm         7 trace lines
+  ok   [main] tests/extended/ext_t07_same_reg_both_ports.asm     8 trace lines
+  ok   [main] tests/extended/ext_t08_rd_eq_rs1_eq_rs2.asm        8 trace lines
+  ok   [main] tests/extended/ext_t09_uninit_dmem.asm          1031 trace lines
+  ok   [main] tests/extended/ext_t10_store_load.asm             12 trace lines
+  ok   [main] tests/extended/ext_t11_addr_is_contents.asm        7 trace lines
+  ok   [main] tests/extended/ext_t12_st_self.asm                 7 trace lines
+  ok   [main] tests/extended/ext_t13_walking_ones.asm         3143 trace lines
+  ok   [main] tests/extended/ext_t14_ld_keeps_flags.asm         10 trace lines
+  ok   [main] tests/extended/ext_t15_add_carry.asm              10 trace lines
+  ok   [main] tests/extended/ext_t16_sub_borrow.asm              9 trace lines
+  ok   [main] tests/extended/ext_t17_overflow.asm               13 trace lines
+  ok   [main] tests/extended/ext_t18_logic_flags.asm            11 trace lines
+  ok   [main] tests/extended/ext_t19_shift_carry.asm            10 trace lines
+  ok   [main] tests/extended/ext_t20_shr_logical.asm             6 trace lines
+  ok   [main] tests/extended/ext_t21_cmp_no_write.asm            8 trace lines
+  ok   [main] tests/extended/ext_t22_asr.asm                    14 trace lines
+  ok   [main] tests/extended/ext_t23_jmp.asm                    17 trace lines
+  ok   [main] tests/extended/ext_t24_branches_taken.asm         21 trace lines
+  ok   [main] tests/extended/ext_t25_branches_not_taken.asm     31 trace lines
+  ok   [main] tests/extended/ext_t26_branch_self.asm             8 trace lines
+  ok   [main] tests/extended/ext_t27_branch_keeps_flags.asm     12 trace lines
+  ok   [main] tests/extended/ext_t28_unsigned_order.asm         17 trace lines
+  ok   [main] tests/extended/ext_t29_signed_order.asm           23 trace lines
+  ok   [main] tests/extended/ext_t30_loop_256.asm              773 trace lines
+  ok   [main] tests/extended/ext_t31_leds_switches.asm           8 trace lines
+  ok   [main] tests/extended/ext_t32_unmapped_ports.asm          8 trace lines
+  ok   [main] tests/extended/ext_t33_io_vs_dmem.asm             13 trace lines
+  ok   [main] tests/extended/ext_t34_slow_echo.asm              79 trace lines
+  ok   [main] tests/extended/ext_t35_io_keeps_flags.asm          8 trace lines
+  ok   [main] tests/extended/ext_t36_multiply.asm              124 trace lines
+  ok   [main] tests/extended/ext_t37_popcount.asm               43 trace lines
+  ok   [main] tests/extended/ext_t38_bubble_sort.asm           478 trace lines
+  ok   [main] tests/extended/ext_t39_max_min.asm                78 trace lines
+  ok   [main] tests/extended/ext_t40_uart_tx_polled.asm         17 trace lines
+  ok   [main] tests/conformance/sample01_multiply.asm           51 trace lines
+  ok   [main] tests/conformance/sample02_popcount.asm           44 trace lines
+  excluded from the main comparison:
+    examples/09_uart_transmit.asm: written for the real UART (@periph uart): polls TX_BUSY / RX_VALID and needs received bytes
+    examples/10_uart_receive.asm: written for the real UART (@periph uart): polls TX_BUSY / RX_VALID and needs received bytes
+    examples/11_uart_echo.asm: written for the real UART (@periph uart): polls TX_BUSY / RX_VALID and needs received bytes
+    examples/12_uart_full_duplex.asm: written for the real UART (@periph uart): polls TX_BUSY / RX_VALID and needs received bytes
+  main: 53/53 programs identical; supplementary (reference-peripheral run of the excluded ones): 4/4
+  trace lines compared 15943, mismatches 0
+  RESULT (b): PASS
+
+==================================================================
+(c) Cycle level: TS model vs recorded Icarus Verilog waveforms (2026-12-01)
+==================================================================
+  ok   08_loop: periph=reference clk=100000000 Hz baud_sel=7 switches=0 buttons=0
+       cycles compared 212 (every falling clock edge in wave.vcd), cycles with a mismatch 0
+       signal values compared 15900 (75 probes per cycle; cyc and t_ns also checked), mismatching values 0
+       retire trace vs recorded dut.trace: 51 RTL lines, 51 model lines, mismatches 0
+       recorded SIM-SUMMARY: cycles=212 retired=51 stall_cycles=0 leds=5b seg_value=0; model: cycles=212 retired=51 stall_cycles=0 leds=5b seg_value=0 -> same
+  ok   13_io_handshake: periph=reference clk=100000000 Hz baud_sel=7 switches=0 buttons=0
+       cycles compared 60 (every falling clock edge in wave.vcd), cycles with a mismatch 0
+       signal values compared 4500 (75 probes per cycle; cyc and t_ns also checked), mismatching values 0
+       retire trace vs recorded dut.trace: 9 RTL lines, 9 model lines, mismatches 0
+       recorded SIM-SUMMARY: cycles=60 retired=9 stall_cycles=16 leds=33 seg_value=0; model: cycles=60 retired=9 stall_cycles=16 leds=33 seg_value=0 -> same
+  ok   11_uart_echo: periph=uart clk=1843200 Hz baud_sel=7 switches=0 buttons=0
+       cycles compared 1380 (every falling clock edge in wave.vcd), cycles with a mismatch 0
+       signal values compared 103500 (75 probes per cycle; cyc and t_ns also checked), mismatching values 0
+       retire trace vs recorded dut.trace: 343 RTL lines, 343 model lines, mismatches 0
+       recorded SIM-SUMMARY: cycles=1380 retired=343 stall_cycles=0 leds=0 seg_value=0; model: cycles=1380 retired=343 stall_cycles=0 leds=0 seg_value=0 -> same uart_tx=[48 69 21]
+       note: rx stimulus: rx_stim.txt is not in the recorded results; reconstructed from the @rx header (200:48,600:69,1000:21) as the backend generates it; verified through the rxd comparison
+  negative controls (deliberately wrong setups; each must be detected as a mismatch):
+    ok   08_loop with switches = 0x5A instead of 0x00: detected (45 cycles differ, first at cycle 12: io_rdata: rtl=0 model=90)
+    ok   13_io_handshake with real UART subsystem instead of sim/peripherals.v: detected (1 cycles differ, first at cycle 58: tick16: rtl=0 model=1)
+    ok   11_uart_echo with no RX stimulus: detected (1180 cycles differ, first at cycle 201: rxd: rtl=0 model=1)
+  RESULT (c): 08_loop PASS, 13_io_handshake PASS, 11_uart_echo PASS
+
+==================================================================
+(d) programs.ts vs examples/*.asm
+==================================================================
+  15/15 example sources embedded byte-identically (15 entries)
+  RESULT (d): PASS
+
+==================================================================
+SUMMARY: (a) PASS  (b) PASS  (c) 08_loop:PASS 13_io_handshake:PASS 11_uart_echo:PASS  (d) PASS  negative controls 3/3 detected
+==================================================================

@@ -1,0 +1,140 @@
+[*] DSD-8 LAB -- generated save file
+[dumpfile] "wave.vcd"
+[timestart] 0
+[size] 1400 800
+[signals_width] 260
+[sst_expanded] 1
+[sst_vpaned_height] 220
+*-29.513601 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+@800200
+-UART Communication
+@28
+tb_uart_lab.clk
+@28
+tb_uart_lab.rst_n
+@28
+tb_uart_lab.a_txd
+@28
+tb_uart_lab.b_rxd
+@28
+tb_uart_lab.b_txd
+@28
+tb_uart_lab.a_rxd
+@1000200
+-UART Communication
+@800200
+-UART A Transmitter
+@28
+tb_uart_lab.a_txd
+@28
+tb_uart_lab.a_rxd
+@28
+tb_uart_lab.a_tick16
+@28
+tb_uart_lab.a_baud_tick
+@28
+tb_uart_lab.a_tx_start
+@28
+tb_uart_lab.a_tx_busy
+@28
+tb_uart_lab.a_tx_done
+@22
+tb_uart_lab.a_tx_state[1:0]
+@22
+tb_uart_lab.a_bit_counter[2:0]
+@22
+tb_uart_lab.a_tx_shift_reg[7:0]
+@1000200
+-UART A Transmitter
+@800200
+-UART B Receiver
+@28
+tb_uart_lab.b_rxd
+@28
+tb_uart_lab.b_rx_busy
+@22
+tb_uart_lab.b_rx_state[1:0]
+@22
+tb_uart_lab.b_rx_sample_cnt[3:0]
+@28
+tb_uart_lab.b_rx_sample_tick
+@22
+tb_uart_lab.b_rx_bit_counter[2:0]
+@22
+tb_uart_lab.b_rx_shift_reg[7:0]
+@28
+tb_uart_lab.b_rx_valid
+@22
+tb_uart_lab.b_rx_data[7:0]
+@28
+tb_uart_lab.b_rx_overrun
+@28
+tb_uart_lab.b_frame_err
+@1000200
+-UART B Receiver
+@800200
+-UART B Transmitter
+@28
+tb_uart_lab.b_txd
+@28
+tb_uart_lab.b_rxd
+@28
+tb_uart_lab.b_tick16
+@28
+tb_uart_lab.b_baud_tick
+@28
+tb_uart_lab.b_tx_start
+@28
+tb_uart_lab.b_tx_busy
+@28
+tb_uart_lab.b_tx_done
+@22
+tb_uart_lab.b_tx_state[1:0]
+@22
+tb_uart_lab.b_bit_counter[2:0]
+@22
+tb_uart_lab.b_tx_shift_reg[7:0]
+@1000200
+-UART B Transmitter
+@800200
+-UART A Receiver
+@28
+tb_uart_lab.a_rxd
+@28
+tb_uart_lab.a_rx_busy
+@22
+tb_uart_lab.a_rx_state[1:0]
+@22
+tb_uart_lab.a_rx_sample_cnt[3:0]
+@28
+tb_uart_lab.a_rx_sample_tick
+@22
+tb_uart_lab.a_rx_bit_counter[2:0]
+@22
+tb_uart_lab.a_rx_shift_reg[7:0]
+@28
+tb_uart_lab.a_rx_valid
+@22
+tb_uart_lab.a_rx_data[7:0]
+@28
+tb_uart_lab.a_rx_overrun
+@28
+tb_uart_lab.a_frame_err
+@1000200
+-UART A Receiver
+@800200
+-Baud Generators
+@22
+tb_uart_lab.a_baud_sel[2:0]
+@22
+tb_uart_lab.a_divisor[15:0]
+@28
+tb_uart_lab.a_tick16
+@22
+tb_uart_lab.b_baud_sel[2:0]
+@22
+tb_uart_lab.b_divisor[15:0]
+@28
+tb_uart_lab.b_tick16
+@1000200
+-Baud Generators
