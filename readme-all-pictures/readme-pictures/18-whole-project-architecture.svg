@@ -1,18 +1,100 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 1000 450" role="img" aria-label="Labelled DSD-8 architecture simulation diagram"><style>text{fill:#1b2330;font:600 15px Segoe UI,system-ui,sans-serif}.small{font-size:12px;font-weight:500;fill:#5b6678}.box{fill:#eef2f8;stroke:#dbe2ec;stroke-width:1.5}.accent{fill:#dbeafe;stroke:#1f5fbf;stroke-width:2}.arrow{stroke:#1f5fbf;stroke-width:2.5;fill:none}</style>
-<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#1f5fbf"/></marker></defs>
-<rect class="box arch-step" data-step="0" x="25" y="55" width="145" height="78" rx="12"/><text x="48" y="88">Program counter</text><text class="small" x="48" y="112">9-bit PC address</text>
-<rect class="box arch-step" data-step="1" x="215" y="55" width="165" height="78" rx="12"/><text x="242" y="88">Instruction memory</text><text class="small" x="242" y="112">512 × 16-bit words</text>
-<rect class="box arch-step" data-step="2" x="425" y="55" width="155" height="78" rx="12"/><text x="468" y="88">Decoder</text><text class="small" x="448" y="112">Opcode + operands</text>
-<rect class="box arch-step" data-step="3" x="625" y="55" width="155" height="78" rx="12"/><text x="655" y="88">Control unit</text><text class="small" x="650" y="112">Control signals + FSM</text>
-<rect class="box arch-step" data-step="4" x="215" y="205" width="165" height="82" rx="12"/><text x="248" y="238">Register file</text><text class="small" x="258" y="262">R0–R7, 8-bit</text>
-<rect class="box arch-step" data-step="5" x="425" y="205" width="155" height="82" rx="12"/><text x="486" y="238">ALU</text><text class="small" x="452" y="262">Result + Z N C V</text>
-<rect class="box arch-step" data-step="6" x="625" y="205" width="155" height="82" rx="12"/><text x="650" y="238">Data memory</text><text class="small" x="658" y="262">256 bytes</text>
-<rect class="accent arch-step" data-step="7" x="815" y="130" width="160" height="110" rx="12"/><text x="858" y="165">I/O bus</text><text class="small" x="838" y="190">IN / OUT ports</text><text class="small" x="838" y="210">io_ready handshake</text>
-<rect class="accent arch-step" data-step="8" x="815" y="300" width="160" height="105" rx="12"/><text x="875" y="335">UART</text><text class="small" x="842" y="360">TX serial output</text><text class="small" x="842" y="380">RX serial input</text>
-<rect class="box arch-step" data-step="9" x="425" y="345" width="355" height="68" rx="12"/><text x="500" y="374">Retirement and trace</text><text class="small" x="470" y="396">PC, instruction, writes and flags recorded</text>
-<path class="arrow" d="M170 94 H210"/><path class="arrow" d="M380 94 H420"/><path class="arrow" d="M580 94 H620"/>
-<path class="arrow" d="M700 133 V190"/><path class="arrow" d="M625 246 H585"/><path class="arrow" d="M425 246 H385"/>
-<path class="arrow" d="M780 185 H810"/><path class="arrow" d="M895 240 V295"/><path class="arrow" d="M815 352 H785"/>
-<path class="arrow" d="M500 287 V340"/><path class="arrow" d="M300 133 V200"/>
-<text class="small" x="28" y="30">Instruction path → decode → control → datapath → memory/I/O → retirement</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="590" viewBox="0 0 1040 590" role="img" aria-labelledby="title description">
+  <title id="title">DSD-8 CPU-only baseline architecture</title>
+  <desc id="description">The baseline processor connects the program counter, instruction memory, decoder, control unit, register file, ALU, flags, data memory, write-back, branch logic, and a generic ready-handshake I/O interface. No UART is included.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#334155"/>
+    </marker>
+    <marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#2563eb"/>
+    </marker>
+    <style>
+      .box { fill: #fff; stroke: #315a82; stroke-width: 2; rx: 12; }
+      .memory { fill: #eef6ff; stroke: #315a82; stroke-width: 2; rx: 12; }
+      .datapath { fill: #e8f7ef; stroke: #27845b; stroke-width: 2; rx: 12; }
+      .control { fill: #fff5df; stroke: #c17b16; stroke-width: 2; rx: 12; }
+      .io { fill: #f3edff; stroke: #7050a6; stroke-width: 2; rx: 12; }
+      .label { font: 700 16px Arial, sans-serif; fill: #172b4d; text-anchor: middle; }
+      .small { font: 13px Arial, sans-serif; fill: #334155; text-anchor: middle; }
+      .wire { fill: none; stroke: #334155; stroke-width: 2; marker-end: url(#arrow); }
+      .ctrlwire { fill: none; stroke: #c17b16; stroke-width: 2; stroke-dasharray: 6 4; marker-end: url(#arrow); }
+      .iowire { fill: none; stroke: #2563eb; stroke-width: 2; marker-end: url(#arrowBlue); }
+    </style>
+  </defs>
+  <rect width="1040" height="590" fill="#f7f9fc"/>
+  <text x="520" y="34" class="label" font-size="24">DSD-8 CPU-Only Baseline Architecture</text>
+  <text x="520" y="55" class="small">8-bit data · 16-bit instructions · Harvard memories · generic I/O handshake · no UART</text>
+
+  <rect x="18" y="72" width="795" height="420" rx="18" fill="#f0f7ff" stroke="#5282b4" stroke-width="2"/>
+  <text x="415" y="94" class="small" font-weight="700">DSD-8 CPU (dsd8_cpu)</text>
+
+  <rect x="38" y="116" width="135" height="66" class="box"/>
+  <text x="105" y="141" class="label">Program Counter</text>
+  <text x="105" y="162" class="small">9-bit PC</text>
+
+  <rect x="220" y="116" width="155" height="66" class="memory"/>
+  <text x="297" y="141" class="label">Instruction Memory</text>
+  <text x="297" y="162" class="small">512 × 16-bit words</text>
+
+  <rect x="423" y="116" width="150" height="66" class="box"/>
+  <text x="498" y="141" class="label">Instruction Decoder</text>
+  <text x="498" y="162" class="small">opcode and operand fields</text>
+
+  <rect x="628" y="116" width="150" height="66" class="control"/>
+  <text x="703" y="141" class="label">Control Unit / FSM</text>
+  <text x="703" y="162" class="small">sequence and enables</text>
+
+  <rect x="220" y="250" width="155" height="78" class="datapath"/>
+  <text x="297" y="279" class="label">Register File</text>
+  <text x="297" y="301" class="small">R0–R7 · two reads / one write</text>
+
+  <rect x="438" y="250" width="150" height="78" class="datapath"/>
+  <text x="513" y="279" class="label">ALU</text>
+  <text x="513" y="301" class="small">arithmetic, logic, compare, shift</text>
+
+  <rect x="657" y="250" width="120" height="78" class="datapath"/>
+  <text x="717" y="279" class="label">Flags</text>
+  <text x="717" y="301" class="small">Z · N · C · V</text>
+
+  <rect x="40" y="380" width="145" height="72" class="memory"/>
+  <text x="112" y="409" class="label">Data Memory</text>
+  <text x="112" y="431" class="small">256 × 8-bit bytes</text>
+
+  <rect x="235" y="380" width="155" height="72" class="control"/>
+  <text x="312" y="409" class="label">Write-Back MUX</text>
+  <text x="312" y="431" class="small">ALU · memory · immediate · I/O</text>
+
+  <rect x="440" y="380" width="145" height="72" class="control"/>
+  <text x="512" y="409" class="label">Branch Logic</text>
+  <text x="512" y="431" class="small">flags + condition → PC load</text>
+
+  <rect x="640" y="380" width="150" height="72" class="io"/>
+  <text x="715" y="409" class="label">Generic I/O Bus</text>
+  <text x="715" y="431" class="small">port · read/write · ready</text>
+
+  <rect x="840" y="380" width="160" height="72" class="box"/>
+  <text x="920" y="409" class="label">External Device</text>
+  <text x="920" y="431" class="small">peripheral / testbench</text>
+
+  <path d="M173 149 H220" class="wire"/>
+  <path d="M375 149 H423" class="wire"/>
+  <path d="M498 182 V220 H297 V250" class="wire"/>
+  <path d="M573 149 H628" class="ctrlwire"/>
+  <path d="M703 182 V220 H375 V250" class="ctrlwire"/>
+  <path d="M375 289 H438" class="wire"/>
+  <path d="M588 289 H657" class="wire"/>
+  <path d="M513 328 V355 H390 V416" class="wire"/>
+  <path d="M297 328 V355 H185 V416" class="wire"/>
+  <path d="M185 416 H235" class="wire"/>
+  <path d="M390 416 H405 V310 H375" class="wire"/>
+  <path d="M657 289 H620 V416 H585" class="wire"/>
+  <path d="M440 416 H410 V149 H173" class="ctrlwire"/>
+  <path d="M790 416 H840" class="iowire"/>
+  <path d="M840 438 H790" class="iowire"/>
+  <text x="815" y="372" class="small">request / write data</text>
+  <text x="815" y="468" class="small">read data / ready</text>
+
+  <rect x="38" y="514" width="964" height="54" rx="12" fill="#fff" stroke="#a8b8cb" stroke-width="1.5"/>
+  <text x="520" y="536" class="label">Verification boundary</text>
+  <text x="520" y="556" class="small">Retirement outputs expose completed instructions and register, memory, and flag effects to the testbench.</text>
 </svg>
