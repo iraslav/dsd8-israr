@@ -606,6 +606,16 @@ Figure 6 shows the connected path through every UART block. For transmit, follow
 
 </div>
 
+#### UART Serial Transmission: TX to RX
+
+This figure shows a DSD-8 UART transmit frame and how a receiving UART sees it. The CPU supplies a parallel byte; the transmitter serializes it on `uart_tx`, which connects to the receiver's `uart_rx`. The labeled intervals show the idle-high line, low start bit, data bits D0-D7, and high stop bit. Red dashed markers indicate bit boundaries, and the receiver samples the data using the same baud rate.
+
+**Figure 6B: DSD-8 UART Transmission Frame and Timing**
+
+<img src="./readme-all-pictures/readme-pictures/34-uart-serial-transmission.png" alt="DSD-8 UART A6 transmit frame showing idle high, a low start bit, D0-D7 sent least-significant bit first, a high stop bit, 50 MHz clock, 115200 baud timing, FIFO and status behavior, and the TX-to-RX signal path" width="1100">
+
+<em>For byte A6 (binary 1010 0110), the wire sends D0 first, giving the data-bit order 0, 1, 1, 0, 0, 1, 0, 1. Including the start and stop bits, the 8-N-1 frame takes 10 bit periods: at 115200 baud with a 50 MHz clock, that is 434 clocks per bit and about 86.8 microseconds per frame. The lower panel summarizes reset state, TX/RX FIFO paths, F1 status bits, and features this educational UART does not implement.</em>
+
 **Main hardware blocks:**
 
 | Block | Hardware Function |
@@ -1481,7 +1491,7 @@ index.html                   Standalone DSD-8 project/demo page
 
 The paths above describe this checkout. It does not contain `tb/`, `tools/`, `scripts/`, `sim/`, `examples/`, or `results/` directories; commands that refer to those paths are not runnable from this copy.
 
-### 12.2 Tools  used
+### 12.2 Tools Used
 
 <div align="center">
 <img src="https://brandlogos.sgp1.digitaloceanspaces.com/svg/logos/visual-studio-code.svg" alt="Visual Studio Code logo" width="105">
