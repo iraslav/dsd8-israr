@@ -1,9 +1,0 @@
-  baud   1200 : div@100MHz= 5208 (actual 1200 baud)  div@1.8432MHz= 96 (exact)
-  baud   2400 : div@100MHz= 2604 (actual 2400 baud)  div@1.8432MHz= 48 (exact)
-  baud   4800 : div@100MHz= 1302 (actual 4800 baud)  div@1.8432MHz= 24 (exact)
-  baud   9600 : div@100MHz=  651 (actual 9600 baud)  div@1.8432MHz= 12 (exact)
-  baud  19200 : div@100MHz=  326 (actual 19171 baud)  div@1.8432MHz=  6 (exact)
-  baud  38400 : div@100MHz=  163 (actual 38343 baud)  div@1.8432MHz=  3 (exact)
-  baud  57600 : div@100MHz=  109 (actual 57339 baud)  div@1.8432MHz=  2 (exact)
-  baud 115200 : div@100MHz=   54 (actual 115740 baud)  div@1.8432MHz=  1 (exact)
-TESTBENCH: PASS
