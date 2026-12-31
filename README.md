@@ -38,6 +38,7 @@ After the ISA, the CPU baseline and timing waveforms establish how instructions 
 13. [Results and Known Limitations](#13-results-and-known-limitations)
 14. [Troubleshooting](#14-troubleshooting)
 15. [Credits](#15-credits)
+16. [Project Video](#16-project-video)
 
 > **Source location:** this README belongs in the project root, beside `rtl/`, `tests/`, and `Makefile`. Image paths are relative to that folder.
 
@@ -60,7 +61,7 @@ The project was not built only to make a processor that appears to work. Its che
 
 | Member | Discipline | Semester | Modules Owned |
 |---|---|:---:|---|
-| **Israr Ali**  | Computer Systems Engineering | 7th | `prog_counter`, `instr_memory`, `instr_decoder` |
+| **Israr Ali** | Computer Systems Engineering | 7th | `prog_counter`, `instr_memory`, `instr_decoder` |
 | **Amir Qurban** | Computer Systems Engineering | 7th | `register_file`, `alu`, `flags_reg`; UART add-on integration; Yosys synthesis and FPGA/Quartus implementation work |
 | **Usama bin Adam** | Electrical Engineering | 7th | `data_memory`, `control_unit`, `io_bus` |
 <p align="center">
@@ -1667,6 +1668,16 @@ The hosted OpenLane/GDSII run is currently deferred: the reported runner could n
 
 </div>
 
+<div align="center">
+
+**Figure 19D: OpenLane Layout Viewer Snapshot**
+
+<img src="./readme-all-pictures/readme-pictures/35-openlane-layout-view.png" alt="OpenLane layout viewer screenshot showing the staged DSD-8 design layout" width="900">
+
+<em>This supplied screenshot shows a layout-view snapshot. It is included as visual project evidence and does not by itself establish that the hosted workflow completed placement and routing or generated GDSII.</em>
+
+</div>
+
 The reported companion-repository artifacts are `reports/stat.log` (raw Yosys statistics), `reports/synth_netlist.v` (synthesized Verilog netlist), `config.json` (OpenLane settings), and `.github/workflows/gds.yml` (CI checks). They are not included in this local checkout.
 
 ### 12.7 Quartus FPGA Compilation and Timing
@@ -1869,3 +1880,7 @@ Course specification and project framework: Dr Asim Samejo, Digital System Desig
 Design, verification, and documentation: Israr Ali, Amir Qurban, and Usama bin Adam (TeamIsrar), Sukkur IBA University.
 Tools used for the checked-in RTL workflow: Icarus Verilog, Verilator, GNU Make, and GTKWave; EDA Playground/EPWave was also used for browser-based simulations and waveform captures.
 Additional historical materials may be described in earlier project records, but are not part of this repository snapshot.
+
+## 16. Project Video
+
+[Watch the DSD-8 project video on YouTube](https://youtu.be/mTZ5tzQYOZk).
