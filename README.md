@@ -1481,7 +1481,7 @@ index.html                   Standalone DSD-8 project/demo page
 
 The paths above describe this checkout. It does not contain `tb/`, `tools/`, `scripts/`, `sim/`, `examples/`, or `results/` directories; commands that refer to those paths are not runnable from this copy.
 
-### 12.2 Tools Used
+### 12.2 Tools  used
 
 <div align="center">
 <img src="https://brandlogos.sgp1.digitaloceanspaces.com/svg/logos/visual-studio-code.svg" alt="Visual Studio Code logo" width="105">
