@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="120" viewBox="0 0 420 120" role="img" aria-labelledby="title description">
+  <title id="title">Intel Quartus Prime Lite Edition tool mark</title>
+  <desc id="description">A text-based identification badge for Intel Quartus Prime Lite Edition FPGA development software.</desc>
+  <rect x="1" y="1" width="418" height="118" rx="16" fill="#f3f8ff" stroke="#3973a8" stroke-width="2"/>
+  <g fill="none" stroke="#3973a8" stroke-width="3">
+    <rect x="24" y="34" width="48" height="48" rx="8"/>
+    <path d="M35 24v10m13-10v10m13-10v10M35 82v10m13-10v10m13-10v10M14 45h10m-10 13h10m-10 13h10m48-26h10m-10 13h10m-10 13h10"/>
+  </g>
+  <text x="91" y="52" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#183b5b">QUARTUS PRIME</text>
+  <text x="92" y="78" font-family="Arial,sans-serif" font-size="17" font-weight="600" fill="#3973a8">Intel FPGA · Lite Edition</text>
+</svg>

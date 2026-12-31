@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="120" viewBox="0 0 420 120" role="img" aria-labelledby="title description">
+  <title id="title">Altera FPGA tool mark</title>
+  <desc id="description">A text-based identification badge for Altera FPGA devices and development tools.</desc>
+  <rect x="1" y="1" width="418" height="118" rx="16" fill="#f4fbfa" stroke="#137d78" stroke-width="2"/>
+  <g fill="none" stroke="#137d78" stroke-width="3">
+    <path d="M24 60h22l14-25 16 50 14-25h20"/>
+    <circle cx="24" cy="60" r="5" fill="#137d78"/>
+    <circle cx="110" cy="60" r="5" fill="#137d78"/>
+  </g>
+  <text x="132" y="57" font-family="Arial,sans-serif" font-size="31" font-weight="700" letter-spacing="2" fill="#145c59">ALTERA</text>
+  <text x="134" y="82" font-family="Arial,sans-serif" font-size="16" font-weight="600" fill="#137d78">FPGA DEVELOPMENT</text>
+</svg>
