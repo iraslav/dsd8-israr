@@ -60,7 +60,7 @@ The project was not built only to make a processor that appears to work. Its che
 
 | Member | Discipline | Semester | Modules Owned |
 |---|---|:---:|---|
-| **Israr Ali**| Computer Systems Engineering | 7th | `prog_counter`, `instr_memory`, `instr_decoder` |
+| **Israr Ali**  | Computer Systems Engineering | 7th | `prog_counter`, `instr_memory`, `instr_decoder` |
 | **Amir Qurban** | Computer Systems Engineering | 7th | `register_file`, `alu`, `flags_reg`; UART add-on integration; Yosys synthesis and FPGA/Quartus implementation work |
 | **Usama bin Adam** | Electrical Engineering | 7th | `data_memory`, `control_unit`, `io_bus` |
 <p align="center">
@@ -595,14 +595,14 @@ DSD-8 adopts the essential 8N1 protocol but makes several conscious scope decisi
 | Flow control | None | The CPU and external link must tolerate the FIFO and software timing |
 
 ### 6.2 Hardware Block Diagram
-Figure 6 separates the UART into its CPU side and serial-pin side. On the CPU side, data moves as a complete byte through F0, and status is read through F1. Inside the UART, the transmitter and receiver are independent finite-state machines, so transmission and reception can progress at the same time. On the pin side, only one bit is present at a time.
+Figure 6 shows the connected path through every UART block. For transmit, follow `OUT F0` from the CPU through top-level port routing and the UART bus interface, then through the TX FIFO and TX FSM to `uart_tx`. Receive travels the other way: `uart_rx` passes through the synchronizer and RX FSM into the RX FIFO, then the bus interface returns the byte to the CPU on `IN F0`. The status/ready block reads both FIFO states and returns F1 status and handshake information to the bus.
 <div align="center">
 
 **Figure 6: DSD-8 UART Hardware Architecture**
 
-<img src="./readme-all-pictures/readme-pictures/19-uart-architecture.svg" alt="DSD-8 UART hardware architecture" width="900">
+<img src="./readme-all-pictures/readme-pictures/19-uart-architecture.svg" alt="Connected DSD-8 UART architecture showing CPU bus, TX FIFO and FSM, serial pins, RX synchronizer and FSM, RX FIFO, and status-ready feedback" width="1100">
 
-<em>The CPU accesses parallel data and status through ports F0 and F1. Independent TX and RX FSMs convert between parallel bytes and timed serial bits on the TX and RX pins.</em>
+<em>Each arrow terminates at the block that consumes or produces that signal. TX is an 8-N-1 frame, RX is synchronized before sampling, and F1/bus_ready feedback is connected to TX/RX FIFO status.</em>
 
 </div>
 
@@ -1424,9 +1424,9 @@ Figure 13 shows why the commercial device is more complex: it contains register 
 
 **Figure 13: Commercial 16550 UART Architecture**
 
-<img src="./readme-all-pictures/readme-pictures/20-commercial-16550-architecture.svg" alt="Commercial 16550 UART architecture" width="900">
+<img src="./readme-all-pictures/readme-pictures/20-commercial-16550-architecture.png" alt="Connected commercial 16550 UART architecture showing CPU register interface, TX and RX FIFOs and shift registers, baud generator, interrupt and modem control, and serial pins" width="900">
 
-<em>Shows the CPU register interface, TX/RX FIFOs, shift registers, programmable baud generation, interrupts, modem control, and serial pins.</em>
+<em>Shows the complete transmit path (CPU register interface → THR → TX FIFO → TX shift register → SOUT) and receive path (SIN → RX shift register → RX FIFO → RBR → CPU), along with baud timing, interrupt, and modem-control connections.</em>
 
 </div>
 
