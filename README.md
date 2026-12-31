@@ -39,6 +39,7 @@ After the ISA, the CPU baseline and timing waveforms establish how instructions 
 14. [Troubleshooting](#14-troubleshooting)
 15. [Credits](#15-credits)
 16. [Project Video](#16-project-video)
+17. [Project Simulator](https://tight-mountain-6c2c.amirchachar239.workers.dev/)
 
 > **Source location:** this README belongs in the project root, beside `rtl/`, `tests/`, and `Makefile`. Image paths are relative to that folder.
 
@@ -1884,3 +1885,7 @@ Additional historical materials may be described in earlier project records, but
 ## 16. Project Video
 
 [Watch the DSD-8 project video on YouTube](https://youtu.be/mTZ5tzQYOZk).
+
+## 17. Project Simulator
+
+[Open the DSD-8 project simulator](https://tight-mountain-6c2c.amirchachar239.workers.dev/).
