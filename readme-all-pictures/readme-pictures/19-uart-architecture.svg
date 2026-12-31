@@ -1,11 +1,155 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="diagram" viewBox="0 0 1000 360" role="img" aria-label="Labelled UART architecture diagram"><style>text{fill:#1b2330;font:600 15px Segoe UI,system-ui,sans-serif}.small{font-size:12px;font-weight:500;fill:#5b6678}.box{fill:#eef2f8;stroke:#dbe2ec;stroke-width:1.5}.accent{fill:#dbeafe;stroke:#1f5fbf;stroke-width:2}.arrow{stroke:#1f5fbf;stroke-width:2.5;fill:none}</style>
-<defs><marker id="arrow2" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#1f5fbf"/></marker></defs>
-<rect class="box" x="25" y="120" width="170" height="110" rx="12"/><text x="82" y="160">CPU</text><text class="small" x="48" y="188">OUT data / IN data</text><text class="small" x="48" y="208">IN status</text>
-<rect class="accent" x="260" y="45" width="205" height="95" rx="12"/><text x="315" y="80">TX path</text><text class="small" x="285" y="106">Byte register/FIFO + FSM</text><text class="small" x="285" y="126">Start, data LSB-first, stop</text>
-<rect class="accent" x="260" y="215" width="205" height="95" rx="12"/><text x="315" y="250">RX path</text><text class="small" x="285" y="276">Oversampling + shift register</text><text class="small" x="285" y="296">Received byte + valid flag</text>
-<rect class="box" x="545" y="120" width="190" height="110" rx="12"/><text x="590" y="160">Status / errors</text><text class="small" x="575" y="188">TX busy, RX valid</text><text class="small" x="575" y="208">Baud select, framing error</text>
-<rect class="box" x="800" y="45" width="165" height="80" rx="12"/><text x="855" y="80">TX pin</text><text class="small" x="830" y="105">Serial output</text>
-<rect class="box" x="800" y="215" width="165" height="80" rx="12"/><text x="855" y="250">RX pin</text><text class="small" x="830" y="275">Serial input</text>
-<path class="arrow" d="M195 150 H255"/><path class="arrow" d="M465 85 H795"/><path class="arrow" d="M800 255 H470"/><path class="arrow" d="M260 265 H200"/><path class="arrow" d="M545 175 H470"/>
-<text class="small" x="28" y="30">Parallel byte on the CPU side becomes a timed serial frame on the pin side</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="650" viewBox="0 0 1360 650" role="img" aria-labelledby="title description">
+  <title id="title">DSD-8 UART connected TX and RX architecture</title>
+  <desc id="description">CPU I/O requests pass through top-level port routing to the UART bus interface. TX data flows through a 16-byte FIFO and transmitter to uart_tx. uart_rx flows through a synchronizer, receiver, and 16-byte FIFO back to the CPU. Status and ready logic connects both FIFOs to the bus interface.</desc>
+  <defs>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0 0 L9 4.5 L0 9 Z" fill="#2563eb"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0 0 L9 4.5 L0 9 Z" fill="#d97706"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0 0 L9 4.5 L0 9 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-purple" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0 0 L9 4.5 L0 9 Z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arrow-gray" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0 0 L9 4.5 L0 9 Z" fill="#64748b"/>
+    </marker>
+    <style>
+      .title { font: 700 25px Arial, sans-serif; fill: #172554; text-anchor: middle; }
+      .subtitle { font: 14px Arial, sans-serif; fill: #475569; text-anchor: middle; }
+      .label { font: 700 16px Arial, sans-serif; fill: #172554; text-anchor: middle; }
+      .small { font: 13px Arial, sans-serif; fill: #334155; text-anchor: middle; }
+      .tiny { font: 12px Arial, sans-serif; fill: #475569; text-anchor: middle; }
+      .cpu { fill: #eff6ff; stroke: #2563eb; stroke-width: 2; }
+      .bus { fill: #eef2ff; stroke: #4f46e5; stroke-width: 2; }
+      .tx { fill: #fff7ed; stroke: #d97706; stroke-width: 2; }
+      .rx { fill: #ecfdf5; stroke: #0f766e; stroke-width: 2; }
+      .status { fill: #f5f3ff; stroke: #7c3aed; stroke-width: 2; }
+      .pin { fill: #fff; stroke: #475569; stroke-width: 2; }
+      .data { fill: none; stroke: #2563eb; stroke-width: 3; marker-end: url(#arrow-blue); }
+      .txline { fill: none; stroke: #d97706; stroke-width: 3; marker-end: url(#arrow-orange); }
+      .rxline { fill: none; stroke: #0f766e; stroke-width: 3; marker-end: url(#arrow-teal); }
+      .statline { fill: none; stroke: #7c3aed; stroke-width: 2.5; marker-end: url(#arrow-purple); }
+      .return { fill: none; stroke: #2563eb; stroke-width: 2.5; marker-end: url(#arrow-blue); }
+      .clockline { fill: none; stroke: #64748b; stroke-width: 2; stroke-dasharray: 6 5; marker-end: url(#arrow-gray); }
+    </style>
+  </defs>
+
+  <rect width="1360" height="650" fill="#f8fafc"/>
+  <text x="680" y="34" class="title">DSD-8 UART: Connected TX and RX Paths</text>
+  <text x="680" y="58" class="subtitle">Follow the arrows from CPU bus byte to serial TX, and from serial RX back to the CPU</text>
+
+  <rect x="480" y="78" width="665" height="455" rx="18" fill="#f8fbff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="8 5"/>
+  <text x="500" y="103" class="small" font-weight="700">UART peripheral (uart)</text>
+
+  <rect x="25" y="250" width="175" height="115" rx="13" class="cpu"/>
+  <text x="112" y="282" class="label">DSD-8 CPU</text>
+  <text x="112" y="307" class="small">IN / OUT instructions</text>
+  <text x="112" y="329" class="tiny">port, write data, read data</text>
+  <text x="112" y="349" class="tiny">request / ready handshake</text>
+
+  <rect x="250" y="230" width="210" height="150" rx="13" class="bus"/>
+  <text x="355" y="260" class="label">Top-Level Port Router</text>
+  <text x="355" y="288" class="small">F0 data / F1 status</text>
+  <text x="355" y="311" class="small">select UART for F0 and F1</text>
+  <text x="355" y="340" class="tiny">other ports go to peripherals</text>
+  <text x="355" y="360" class="tiny">selected read data / ready return</text>
+
+  <rect x="510" y="230" width="200" height="150" rx="13" class="bus"/>
+  <text x="610" y="260" class="label">UART Bus Interface</text>
+  <text x="610" y="288" class="small">bus_port, bus_read / bus_write</text>
+  <text x="610" y="311" class="small">write byte / read byte</text>
+  <text x="610" y="340" class="tiny">F0 data register, F1 status</text>
+  <text x="610" y="360" class="tiny">bus_ready completes CPU access</text>
+
+  <rect x="785" y="260" width="200" height="120" rx="13" class="status"/>
+  <text x="885" y="292" class="label">Status / Ready Logic</text>
+  <text x="885" y="318" class="small">TX FIFO space</text>
+  <text x="885" y="340" class="small">RX data available / overflow</text>
+  <text x="885" y="362" class="tiny">F1 status and bus_ready</text>
+
+  <rect x="250" y="445" width="210" height="80" rx="13" class="pin"/>
+  <text x="355" y="476" class="label">Other Peripherals</text>
+  <text x="355" y="501" class="small">non-F0 / F1 ports</text>
+
+  <rect x="755" y="105" width="145" height="80" rx="12" class="tx"/>
+  <text x="827" y="136" class="label">TX FIFO</text>
+  <text x="827" y="159" class="small">16 x 8-bit</text>
+  <text x="827" y="177" class="tiny">push on OUT F0</text>
+
+  <rect x="950" y="105" width="170" height="80" rx="12" class="tx"/>
+  <text x="1035" y="136" class="label">TX FSM + Shift</text>
+  <text x="1035" y="159" class="small">start, 8 data, stop</text>
+  <text x="1035" y="177" class="tiny">LSB first</text>
+
+  <rect x="1170" y="112" width="155" height="66" rx="12" class="pin"/>
+  <text x="1247" y="140" class="label">uart_tx</text>
+  <text x="1247" y="161" class="small">serial output</text>
+
+  <rect x="500" y="435" width="155" height="88" rx="12" class="rx"/>
+  <text x="577" y="467" class="label">RX FIFO</text>
+  <text x="577" y="490" class="small">16 x 8-bit</text>
+  <text x="577" y="510" class="tiny">pop on IN F0</text>
+
+  <rect x="720" y="435" width="175" height="88" rx="12" class="rx"/>
+  <text x="807" y="467" class="label">RX FSM + Shift</text>
+  <text x="807" y="490" class="small">sample 8 data bits</text>
+  <text x="807" y="510" class="tiny">validate start / stop</text>
+
+  <rect x="925" y="435" width="150" height="88" rx="12" class="rx"/>
+  <text x="1000" y="467" class="label">RX Synchronizer</text>
+  <text x="1000" y="490" class="small">two flip-flops</text>
+  <text x="1000" y="510" class="tiny">rx_meta -> rx_sync</text>
+
+  <rect x="1150" y="446" width="175" height="66" rx="12" class="pin"/>
+  <text x="1237" y="474" class="label">uart_rx</text>
+  <text x="1237" y="495" class="small">serial input</text>
+
+  <path d="M200 275 H250" class="data"/>
+  <text x="225" y="220" class="tiny">port / request / wdata</text>
+  <path d="M250 342 H200" class="return"/>
+  <text x="225" y="397" class="tiny">rdata / ready</text>
+
+  <path d="M460 275 H510" class="data"/>
+  <text x="485" y="220" class="tiny">F0 / F1 request</text>
+  <path d="M510 342 H460" class="return"/>
+  <text x="485" y="397" class="tiny">UART rdata / ready</text>
+
+  <path d="M620 230 V145 H755" class="txline"/>
+  <text x="686" y="132" class="tiny">OUT F0 byte</text>
+  <path d="M900 145 H950" class="txline"/>
+  <text x="925" y="205" class="tiny">queued byte</text>
+  <path d="M1120 145 H1170" class="txline"/>
+  <text x="1145" y="205" class="tiny">serial frame</text>
+
+  <path d="M1170 479 H1075" class="rxline"/>
+  <text x="1122" y="535" class="tiny">serial bits</text>
+  <path d="M925 479 H895" class="rxline"/>
+  <text x="910" y="415" class="tiny">synchronized RX</text>
+  <path d="M720 479 H655" class="rxline"/>
+  <text x="687" y="415" class="tiny">received byte</text>
+  <path d="M540 435 V380" class="rxline"/>
+  <text x="565" y="405" class="tiny">IN F0 data</text>
+
+  <path d="M827 185 V220 H850 V260" class="statline"/>
+  <text x="899" y="223" class="tiny">TX space</text>
+  <path d="M620 435 V410 H750 V320 H785" class="statline"/>
+  <text x="712" y="399" class="tiny">RX count / overflow</text>
+  <path d="M785 340 H710" class="statline"/>
+  <text x="748" y="400" class="tiny">F1 / bus_ready</text>
+
+  <path d="M300 380 V445" class="data"/>
+  <text x="300" y="419" class="tiny">other-port request</text>
+  <path d="M410 445 V405 H430 V380" class="return"/>
+  <text x="428" y="428" class="tiny">read data / ready</text>
+
+  <rect x="480" y="565" width="850" height="55" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="905" y="588" class="small" font-weight="700">Shared clock / reset and baud timing</text>
+  <text x="905" y="608" class="tiny">At 50 MHz and 115200 baud: CLOCK_HZ / BAUD_RATE = 434 clocks per bit</text>
+  <path d="M1100 565 V200 H1035 V185" class="clockline"/>
+  <path d="M900 565 V540 H807 V523" class="clockline"/>
+  <path d="M1035 565 V545 H1000 V523" class="clockline"/>
 </svg>
